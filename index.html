@@ -643,6 +643,16 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tf-file-row .icon{width:18px;height:18px;color:var(--primary)}
 .tf-file-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tf-file-row .s{font-size:11px;color:var(--on-surface-variant);flex:none}
+.tf-badges{display:flex;gap:5px;flex:none;flex-wrap:wrap}
+.tf-tag{display:inline-flex;align-items:center;gap:3px;font-size:11px;line-height:1;padding:4px 7px;border-radius:var(--sh-full);background:var(--sc-high);color:var(--on-surface-variant);white-space:nowrap}
+.tf-tag .icon{width:12px;height:12px}
+.tf-tag-done{background:var(--primary-container);color:var(--on-primary-container)}
+.tf-row-del{padding:0 8px!important;min-width:0!important;height:32px!important;flex:none}
+.tf-row-del .icon{width:18px;height:18px}
+.tf-stats-list{margin-top:4px}
+.tf-stat-row{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--outline-variant);font-size:13px}
+.tf-stat-row .icon{width:18px;height:18px;color:var(--primary);flex:none}
+.tf-stat-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tf-dev{display:flex;align-items:center;gap:10px;width:100%;padding:10px 6px;text-align:left;border-bottom:1px solid var(--outline-variant);position:relative;overflow:hidden}
 .tf-dev:last-child{border-bottom:0}
 .tf-dev .icon{width:20px;height:20px;color:var(--primary)}
@@ -860,7 +870,7 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
                 </button>
                 <button class="tf-mode ripple" data-mode="cloud" id="tf-mode-cloud">
                   <svg class="icon"><use href="#i-cloud-up"></use></svg>
-                  <span><b>云端中转</b><small id="tf-cloud-sub">暂存到中转，对方再取，文件自动过期</small></span>
+                  <span><b>云端中转</b><small id="tf-cloud-sub">存中转站，多设备用同一码接收，可查接收台数</small></span>
                 </button>
               </div>
               <div class="tf-addr-row">
@@ -868,8 +878,10 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
               </div>
               <div class="tf-send-actions">
                 <button class="md-btn btn-filled ripple" id="tf-send" disabled><svg class="icon"><use href="#i-send"></use></svg>开始发送</button>
+                <button class="md-btn btn-outlined ripple" id="tf-stats"><svg class="icon"><use href="#i-info"></use></svg>接收情况</button>
                 <span class="tf-hint" id="tf-mode-hint">填对方的地址，或到下面接收区扫码 / 搜索设备自动填入</span>
               </div>
+              <div class="tf-panel hidden" id="tf-stats-panel"></div>
               <div class="tf-prog hidden" id="tf-prog">
                 <div class="tf-prog-t"><span id="tf-prog-name">准备中</span><span id="tf-prog-pct">0%</span></div>
                 <div class="tf-bar"><div id="tf-bar-fill"></div></div>
@@ -3052,7 +3064,8 @@ const IS_CLOUD = /\.pages\.dev$/i.test(location.hostname);
 const TF = {
   files: [], mode: "lan", recvMode: "lan", busy: false, waiting: false, inited: false,
   myAddr: "", code: "", recvCode: "", stream: null, scanTimer: null, pollTimer: null,
-  scanBusy: false, seen: new Set(), searchAbort: null
+  scanBusy: false, seen: new Set(), rows: new Map(), searchAbort: null,
+  devId: ""   // 本机设备标识：同一码下区分「哪台设备下载过」
 };
 
 function tfNorm(v) {
@@ -3071,6 +3084,13 @@ function tfCode() {
   const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = ""; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)];
   return s;
+}
+/** 本机设备标识：存 localStorage，长期稳定；用于「已被本机下载」标记与接收计数去重 */
+function tfDeviceId() {
+  let d = "";
+  try { d = localStorage.getItem("md3clock.device") || ""; } catch (e) { }
+  if (!d) { d = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); try { localStorage.setItem("md3clock.device", d); } catch (e) { } }
+  return d;
 }
 /** 本机局域网 IP：WebRTC ICE 候选（拿不到时由本地服务 /api/info 兜底） */
 async function tfLanIP() {
@@ -3191,7 +3211,51 @@ async function tfSend() {
   }
 }
 
+/* ---------- 发送端：查看各文件被几台设备接收 ---------- */
+async function tfShowStats() {
+  const panel = $("#tf-stats-panel");
+  const opening = panel.classList.contains("hidden");
+  if (!opening) { panel.classList.add("hidden"); return; }
+  panel.classList.remove("hidden");
+  await tfLoadStats();
+}
+/** 拉取并渲染接收统计；刷新按钮直接复用本函数 */
+async function tfLoadStats() {
+  const panel = $("#tf-stats-panel");
+  panel.innerHTML = `<div class="tf-panel-t">读取接收情况…</div>`;
+  if (TF.mode === "cloud" && !IS_CLOUD) {
+    panel.innerHTML = `<div class="tf-panel-t">云端接收情况请在 53clock.pages.dev 查看。</div>`;
+    return;
+  }
+  if (TF.mode === "lan" && !tfNorm($("#tf-target").value)) {
+    panel.innerHTML = `<div class="tf-panel-t">先在上方填接收地址，才能查看对方收到多少。</div>`;
+    return;
+  }
+  try {
+    const j = await tfJSON(tfBase() + "/stats", 4000);
+    const list = (j && j.files) || [];
+    if (!list.length) {
+      panel.innerHTML = `<div class="tf-panel-t">这个地址/码下还没有已送达的文件。发送完成、对方下载后，这里会显示接收台数。</div>`;
+      return;
+    }
+    panel.innerHTML = `<div class="tf-panel-t">每个文件已被几台设备接收（删除后归零）：</div>
+      <div class="tf-stats-list">${list.map(f => {
+        const n = Number(f.receivers) || 0;
+        return `<div class="tf-stat-row"><svg class="icon"><use href="#i-file"></use></svg><span class="n">${esc(f.name)}</span><span class="tf-tag ${n ? "tf-tag-done" : ""}">${n ? n + " 台已收" : "暂未接收"}</span></div>`;
+      }).join("")}</div>
+      <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-stats-refresh"><svg class="icon"><use href="#i-reset"></use></svg>刷新</button></div>`;
+    $("#tf-stats-refresh", panel).addEventListener("click", tfLoadStats);
+  } catch (e) {
+    panel.innerHTML = `<div class="tf-panel-t">读取失败：${esc(e.message || e)}${TF.mode === "lan" ? "。请确认对方运行着 receiver.js。" : ""}</div>`;
+  }
+}
+
 /* ---------- 等待接收 ---------- */
+/** 切换接收方式/码时清空已接收列表与去重状态 */
+function tfClearRecv() {
+  TF.seen.clear(); TF.rows.clear();
+  const box = $("#tf-recv-list"); if (box) box.innerHTML = "";
+}
 function tfSetWaiting(on, label) {
   TF.waiting = on;
   $("#tf-wait").classList.toggle("live", on);
@@ -3203,29 +3267,80 @@ async function tfPoll() {
   if (!TF.waiting) return;
   const base = tfRecvBase();
   try {
-    const j = await tfJSON(base + "/poll", 3500);
+    const j = await tfJSON(base + "/poll?dev=" + encodeURIComponent(TF.devId), 3500);
     const list = (j && j.files) || [];
+    // 若某文件已被别的设备删除（列表里不再有），移除对应行
+    const alive = new Set(list.map(f => f.id));
+    for (const [id, row] of TF.rows) if (!alive.has(id)) { row.remove(); TF.rows.delete(id); }
     for (const f of list) {
       const key = f.id + "|" + f.name;
-      if (TF.seen.has(key)) continue;
-      TF.seen.add(key);
-      const row = document.createElement("div");
-      row.className = "tf-file-row";
-      row.innerHTML = `<svg class="icon"><use href="#i-file"></use></svg><span class="n">${esc(f.name)}</span><span class="s">${tfSize(f.size || 0)}</span>
-        <button class="md-btn btn-tonal ripple" style="height:32px;padding:0 14px;font-size:12px" data-dl="${esc(f.id)}">下载</button>`;
-      const dl = $("button[data-dl]", row);
-      dl.addEventListener("click", () => {
-        const a = document.createElement("a");
-        a.href = base + "/file/" + encodeURIComponent(f.id);
-        a.download = f.name || "download";
-        document.body.appendChild(a); a.click(); a.remove();
-        snackbar("开始下载 " + (f.name || ""), { icon: "download" });
-      });
-      $("#tf-recv-list").appendChild(row);
-      snackbar("收到文件：" + f.name, { icon: "download" });
-      vibrate(12);
+      let row = TF.rows.get(f.id);
+      const isNew = !row;
+      if (isNew) {
+        row = document.createElement("div");
+        row.className = "tf-file-row";
+        row.innerHTML = `<svg class="icon"><use href="#i-file"></use></svg><span class="n">${esc(f.name)}</span><span class="s">${tfSize(f.size || 0)}</span><span class="tf-badges"></span>
+          <button class="md-btn btn-text btn-danger ripple tf-row-del" title="删除后所有设备都下载不了" aria-label="删除文件"><svg class="icon"><use href="#i-delete"></use></svg></button>
+          <button class="md-btn btn-tonal ripple" data-dl="${esc(f.id)}">下载</button>`;
+        const del = $(".tf-row-del", row);
+        del.addEventListener("click", () => tfDeleteFile(base, f, row));
+        const dl = $("button[data-dl]", row);
+        dl.addEventListener("click", () => {
+          const a = document.createElement("a");
+          a.href = base + "/file/" + encodeURIComponent(f.id) + "?dev=" + encodeURIComponent(TF.devId);
+          a.download = f.name || "download";
+          document.body.appendChild(a); a.click(); a.remove();
+          snackbar("开始下载 " + (f.name || ""), { icon: "download" });
+          // 本机标记已下载并本地自增，下一轮 poll 会以服务端数据校正
+          f.downloaded = true; f.receivers = Math.max(1, Number(f.receivers) || 0);
+          tfRenderBadges($(".tf-badges", row), f);
+        });
+        TF.rows.set(f.id, row);
+        $("#tf-recv-list").appendChild(row);
+        TF.seen.add(key);
+      } else {
+        $(".n", row).textContent = f.name;
+        $(".s", row).textContent = tfSize(f.size || 0);
+        tfRenderBadges($(".tf-badges", row), f);
+      }
+      if (isNew) {
+        snackbar("收到文件：" + f.name, { icon: "download" });
+        vibrate(12);
+      }
     }
   } catch (e) { /* 服务未启动时静默重试 */ }
+}
+
+/** 接收行上的小标记：本机已下载 / 已被 N 台设备接收 */
+function tfRenderBadges(box, f) {
+  if (!box) return;
+  let h = "";
+  if (f.downloaded) h += `<span class="tf-tag tf-tag-done"><svg class="icon"><use href="#i-check"></use></svg>已下载</span>`;
+  const n = Number(f.receivers) || 0;
+  if (n > 0) h += `<span class="tf-tag">${n} 台已收</span>`;
+  box.innerHTML = h;
+}
+
+/** 删除中转文件：确认后删除，所有设备下一轮 poll 都会移除该行 */
+function tfDeleteFile(base, f, row) {
+  if (row.dataset.confirm === "1") {
+    tfJSON(base + "/del/" + encodeURIComponent(f.id), 4000).then(() => {
+      row.remove(); TF.rows.delete(f.id);
+      snackbar("已删除：" + f.name + " · 其他设备也无法再下载", { icon: "delete" });
+      vibrate(18);
+    }).catch(() => snackbar("删除失败，请稍后重试", { icon: "info" }));
+    return;
+  }
+  row.dataset.confirm = "1";
+  const del = $(".tf-row-del", row);
+  if (del) del.textContent = "确认删除？";
+  snackbar("再点一次确认删除（其他设备将无法再下载）", { icon: "info" });
+  setTimeout(() => {
+    if (row.isConnected && row.dataset.confirm === "1") {
+      row.dataset.confirm = "";
+      if (del) del.innerHTML = `<svg class="icon"><use href="#i-delete"></use></svg>`;
+    }
+  }, 4000);
 }
 
 /* ---------- 四种寻址方式 ---------- */
@@ -3241,7 +3356,7 @@ function tfStartCode() {
     return;
   }
   const cur = TF.recvCode || tfCode();
-  const p = tfPanel(`<div class="tf-panel-t">设一个接收码（英文字母 / 数字）。把这个码告诉对方，对方在发送区切到「云端中转」填同一个码就能发给你。文件暂存中转，取走或 1 小时后自动清理。</div>
+  const p = tfPanel(`<div class="tf-panel-t">设一个接收码（英文字母 / 数字）。把这个码告诉对方们，多台设备切到「云端中转」填同一个码就能一起收。下载后文件不会消失，谁都能重复下；点下载左边的删除按钮，所有设备就都下不了了。</div>
     <div class="md-field"><input id="tf-code-input" placeholder=" " maxlength="12" autocomplete="off" value="${esc(cur)}"><label class="fl">接收码（如 P3XUTH）</label></div>
     <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-code-rand">换一个</button><button class="md-btn btn-text ripple" id="tf-code-cancel">取消</button><button class="md-btn btn-filled ripple" id="tf-code-ok">开始等待</button></div>`);
   const inp = $("#tf-code-input", p);
@@ -3251,11 +3366,11 @@ function tfStartCode() {
     let c = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
     if (c.length < 2) { snackbar("接收码至少 2 位", { icon: "info" }); return; }
     TF.recvCode = c; TF.recvMode = "cloud";
-    TF.seen.clear(); $("#tf-recv-list").innerHTML = "";
+    tfClearRecv();
     $("#tf-myaddr-k").textContent = "我的接收码";
     $("#tf-myaddr").textContent = c;
     const tip = $("#tf-qr-tip");
-    if (tip) tip.textContent = "把这个接收码发给对方，对方在发送区切「云端中转」填同一个码即可。文件取走或超时后自动清理。";
+    if (tip) tip.textContent = "把这个接收码发给每台设备，各自切「云端中转」填同一个码即可同时收。下载后保留，点删除则所有设备都下不了；1 小时后自动过期。";
     tfQR(c);
     tfClosePanel();
     tfSetWaiting(true, "云端等待 · 接收码 " + c);
@@ -3282,6 +3397,7 @@ function tfApplyAddr(url, msg) {
   TF.mode = "lan"; TF.recvMode = "lan";
   $$(".tf-mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === "lan"));
   tfSyncMode();
+  tfClearRecv();
   $("#tf-target").value = url;
   $("#tf-myaddr-k").textContent = "本机接收地址";
   $("#tf-myaddr").textContent = url;
@@ -3403,7 +3519,7 @@ function tfSyncMode() {
   $$(".tf-mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === TF.mode));
   $("#tf-target-label").textContent = cloud ? "接收码（发给对方）" : "目标地址（如 http://192.168.1.5:8787）";
   $("#tf-mode-hint").textContent = cloud
-    ? "发送方和接收方填同一个码；文件暂存中转，取走或超时后自动清理"
+    ? "各设备填同一个码；下载后文件保留，删除则全部下不了；1 小时后过期"
     : (tfMixed() ? "HTTPS 页面不能直连局域网，请用局域网地址打开本页" : "填对方的地址，或到下面接收区扫码 / 搜索设备自动填入");
   $("#tf-target").placeholder = cloud ? " " : " ";
   $("#tf-send").disabled = false;
@@ -3420,6 +3536,7 @@ function initTransfer() {
   if (TF.inited) { tfSyncMode(); return; }
   TF.inited = true;
   TF.code = tfCode();
+  TF.devId = tfDeviceId();
   // 发送区：选择 / 拖拽
   const drop = $("#tf-drop"), inp = $("#tf-file");
   drop.addEventListener("click", () => inp.click());
@@ -3436,6 +3553,7 @@ function initTransfer() {
     tfSyncMode(); vibrate(8);
   }));
   $("#tf-send").addEventListener("click", tfSend);
+  $("#tf-stats").addEventListener("click", tfShowStats);
   // 接收区四方式
   $("#tf-code").addEventListener("click", tfStartCode);
   $("#tf-scan").addEventListener("click", tfStartScan);

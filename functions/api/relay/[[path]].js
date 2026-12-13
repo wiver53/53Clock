@@ -2,15 +2,21 @@
    53Clock 云端中转接口 · Cloudflare Pages Functions（CDF 专属）
    ------------------------------------------------------------
    文件路径：functions/api/relay/[[path]].js
-   路由：/api/relay/<码>/chunk | /poll | /file/<id>
+   路由：
+     POST /api/relay/<码>/chunk?id=&name=&i=&n=&size=   上传分片
+     GET  /api/relay/<码>/poll?dev=<设备ID>             接收端列出可下载文件
+     GET  /api/relay/<码>/file/<id>?dev=<设备ID>        下载（记录设备，不删除）
+     GET  /api/relay/<码>/del/<id>                      删除文件（全局生效）
+     GET  /api/relay/<码>/stats                         发送端查看各文件被几台设备接收
 
    部署前需在 Pages 项目里绑定：
-     KV namespace  ->  RELAY   （存元数据与小文件分片）
-     R2 bucket      ->  BUCKET  （可选，大于 20MB 的文件用它）
+     KV namespace  ->  RELAY   （存元数据、小文件分片、设备下载记录）
+     R2 bucket     ->  BUCKET  （可选，大于 20MB 的文件用它）
    没绑 RELAY 时接口返回 503；GitHub 版不部署此文件。
 
-   过期：KV 写入带 expirationTtl=3600（1 小时自动过期）；
-        文件被取走后立即删除全部分片（下载后自动清理）。
+   过期策略：KV 写入带 expirationTtl=3600（1 小时兜底清理）。
+   ★ 下载不再触发删除：文件会一直留在中转里，直到有人点「删除」
+     或 1 小时到期。同一码可被多台设备同时接收。
    KV 单值上限 25MB，所以大文件必须走 R2。
    ============================================================ */
 const TTL = 3600;
@@ -26,6 +32,39 @@ const J = (obj, code = 200) => new Response(JSON.stringify(obj), {
 const kMeta = (c, id) => `${c}/${id}/meta`;
 const kDone = (c, id) => `${c}/${id}/done`;
 const kPart = (c, id, i) => `${c}/${id}/p${i}`;
+const kDl   = (c, id) => `${c}/${id}/dl`;     // 下载设备记录：{ devId: timestamp, ... }
+
+const devOf = q => (String(q.get("dev") || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || "anon");
+
+/** 列出该码下所有「已传完」文件的元数据 */
+async function listMeta(KV, code) {
+  const list = await KV.list({ prefix: `${code}/` });
+  const ids = new Set();
+  for (const k of list.keys) if (k.name.endsWith("/done")) ids.add(k.name.split("/")[1]);
+  const out = [];
+  for (const id of ids) {
+    const m = await KV.get(kMeta(code, id), "json");
+    if (m) out.push(m);
+  }
+  return out;
+}
+/** 读某文件的下载设备表 */
+async function dlMap(KV, code, id) {
+  return (await KV.get(kDl(code, id), "json")) || {};
+}
+/** 彻底清除一个文件（元数据 / 完成标记 / 下载记录 / 全部分片） */
+async function purge(KV, R2, code, m) {
+  const jobs = [
+    KV.delete(kMeta(code, m.id)),
+    KV.delete(kDone(code, m.id)),
+    KV.delete(kDl(code, m.id))
+  ];
+  for (let i = 0; i < m.n; i++) {
+    const key = kPart(code, m.id, i);
+    jobs.push(m.big && R2 ? R2.delete(key) : KV.delete(key));
+  }
+  await Promise.allSettled(jobs);
+}
 
 export async function onRequest(ctx) {
   const { request, env, params } = ctx;
@@ -60,46 +99,74 @@ export async function onRequest(ctx) {
     return J({ ok: true, i, n });
   }
 
-  /* 列出可接收的文件：GET /api/relay/<码>/poll */
+  /* 接收端列出可下载文件：GET /api/relay/<码>/poll?dev=<设备ID>
+     返回 downloaded=本机是否已下载过、receivers=已被几台设备接收 */
   if (action === "poll") {
-    const list = await KV.list({ prefix: `${code}/` });
-    const ids = new Set();
-    for (const k of list.keys) if (k.name.endsWith("/done")) ids.add(k.name.split("/")[1]);
+    const dev = devOf(q);
+    const metas = await listMeta(KV, code);
     const files = [];
-    for (const id of ids) {
-      const m = await KV.get(kMeta(code, id), "json");
-      if (m) files.push({ id: m.id, name: m.name, size: m.size, at: m.at });
+    for (const m of metas) {
+      const dl = await dlMap(KV, code, m.id);
+      files.push({
+        id: m.id, name: m.name, size: m.size, at: m.at,
+        downloaded: !!dl[dev], receivers: Object.keys(dl).length
+      });
     }
     return J({ files });
   }
 
-  /* 取走文件：GET /api/relay/<码>/file/<id> */
+  /* 发送端查看接收统计：GET /api/relay/<码>/stats
+     列出该码下每个文件被几台设备接收（devs 为设备 ID 列表） */
+  if (action === "stats") {
+    const metas = await listMeta(KV, code);
+    const files = [];
+    for (const m of metas) {
+      const dl = await dlMap(KV, code, m.id);
+      files.push({
+        id: m.id, name: m.name, size: m.size, at: m.at,
+        receivers: Object.keys(dl).length, devs: Object.keys(dl)
+      });
+    }
+    return J({ files });
+  }
+
+  /* 下载文件：GET /api/relay/<码>/file/<id>?dev=<设备ID>
+     ★ 只记录下载设备，不删除文件；其他设备仍可继续下载 */
   if (action === "file") {
     const id = String(seg[2] || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const dev = devOf(q);
     const m = await KV.get(kMeta(code, id), "json");
     if (!m) return J({ error: "文件不存在或已过期" }, 404);
     const parts = [];
     for (let i = 0; i < m.n; i++) {
       const key = kPart(code, id, i);
-      const b = m.big ? (await R2.get(key)) : null;
+      const b = m.big && R2 ? (await R2.get(key)) : null;
       const buf = m.big ? (b ? await b.arrayBuffer() : null) : await KV.get(key, "arrayBuffer");
       if (!buf) return J({ error: "分片缺失或已过期" }, 404);
       parts.push(buf);
     }
     const blob = new Blob(parts, { type: "application/octet-stream" });
-    // 下载后自动清理（KV 的 expirationTtl 负责超时兜底）
-    const jobs = [KV.delete(kMeta(code, id)), KV.delete(kDone(code, id))];
-    for (let i = 0; i < m.n; i++) {
-      const key = kPart(code, id, i);
-      jobs.push(m.big ? R2.delete(key) : KV.delete(key));
+    // 记录这台设备已下载（续期下载记录，兜底 TTL 仍由分片/meta 控制）
+    const dl = await dlMap(KV, code, id);
+    if (!dl[dev]) {
+      dl[dev] = Date.now();
+      await KV.put(kDl(code, id), JSON.stringify(dl), { expirationTtl: TTL });
     }
-    await Promise.allSettled(jobs);
     return new Response(blob, {
       headers: {
         ...CORS, "Content-Type": "application/octet-stream", "Content-Length": String(blob.size),
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(m.name)}`
       }
     });
+  }
+
+  /* 删除文件：GET /api/relay/<码>/del/<id>
+     ★ 全局生效：删完后所有设备都看不到、也下载不了 */
+  if (action === "del") {
+    const id = String(seg[2] || "").replace(/[^a-zA-Z0-9_-]/g, "");
+    const m = await KV.get(kMeta(code, id), "json");
+    if (m) await purge(KV, R2, code, m);
+    return J({ ok: true });
   }
 
   return J({ error: "no such action" }, 404);
