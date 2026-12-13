@@ -1,4 +1,4 @@
-# MD3 四合一时钟 · 使用手册
+# 53时钟:使用手册
 
 ![Stars](https://img.shields.io/github/stars/wiver53/53Clock?style=flat-square&logo=github&label=stars&color=yellow)
 ![Forks](https://img.shields.io/github/forks/wiver53/53Clock?style=flat-square&logo=github&label=forks)
@@ -10,8 +10,8 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![Material Design 3](https://img.shields.io/badge/design-Material%203-6750A4?style=flat-square)
 
-> 一个文件、双击即用、离线运行、不装任何东西。
-> 支持手机和电脑，横竖屏自适应。
+> 一双击即用、离线运行
+> 支持手机和电脑，横竖屏自适应
 
 ---
 
@@ -99,7 +99,7 @@
 
 闹钟或计时器到点后，会进入**全屏提醒界面**：
 
-- 中央显示**超时的秒数**（负数，如 `-46` 表示已经超时 46 秒）。
+- 中央显示**超时的秒数**（负数，如 `-10` 表示已经超时 10 秒）。
 - 底部两个按钮：
 
 | 按钮 | 作用 |
@@ -246,4 +246,4 @@
 
 ---
 
-> 这就是全部功能了。哪里想调整，或者没看懂，直接说就行。
+> 当前版本:v0.1(beta)
