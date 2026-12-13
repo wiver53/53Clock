@@ -1,4 +1,16 @@
- 一个文件、双击即用、离线运行、不装任何东西。
+# MD3 四合一时钟 · 使用手册
+
+![Stars](https://img.shields.io/github/stars/wiver53/53Clock?style=flat-square&logo=github&label=stars&color=yellow)
+![Forks](https://img.shields.io/github/forks/wiver53/53Clock?style=flat-square&logo=github&label=forks)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android%20%7C%20iOS-blue?style=flat-square)
+![Single File](https://img.shields.io/badge/single%20file-yes-green?style=flat-square)
+![Offline](https://img.shields.io/badge/offline-ready-orange?style=flat-square)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![Material Design 3](https://img.shields.io/badge/design-Material%203-6750A4?style=flat-square)
+
+> 一个文件、双击即用、离线运行、不装任何东西。
 > 支持手机和电脑，横竖屏自适应。
 
 ---
