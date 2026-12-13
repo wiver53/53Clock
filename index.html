@@ -620,10 +620,11 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tf-prog-t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tf-bar{height:6px;border-radius:6px;background:var(--sc-highest);overflow:hidden}
 .tf-bar>div{height:100%;width:0;background:var(--primary);transition:width .2s var(--e-std)}
-.tf-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tf-way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:76px;border-radius:var(--sh-md);background:var(--sc-high);color:var(--on-surface);font-size:13px;font-weight:500;position:relative;overflow:hidden}
+.tf-ways{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tf-way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:76px;border-radius:var(--sh-md);background:var(--sc-high);color:var(--on-surface);font-size:12px;font-weight:500;position:relative;overflow:hidden}
 .tf-way .icon{width:24px;height:24px}
 .tf-way.on{background:var(--secondary-container);color:var(--on-secondary-container)}
+.tf-way:disabled{opacity:.45;cursor:default}
 .tf-panel{margin-top:12px;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--sh-md);background:var(--sc-lowest)}
 .tf-panel-t{font-size:12px;color:var(--on-surface-variant);line-height:1.55;margin-bottom:8px}
 .tf-panel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
@@ -879,9 +880,10 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
             <div class="tf-card card-outlined">
               <div class="tf-head">
                 <span class="tf-ic"><svg class="icon"><use href="#i-download"></use></svg></span>
-                <div><div class="tf-title">接收</div><div class="tf-desc">用一种方式确定地址，然后进入等待接收</div></div>
+                <div><div class="tf-title">接收</div><div class="tf-desc">用一种方式确定接收地址，然后进入等待</div></div>
               </div>
               <div class="tf-ways" id="tf-ways">
+                <button class="tf-way ripple" id="tf-code"><svg class="icon"><use href="#i-cloud-up"></use></svg><span>接收码</span></button>
                 <button class="tf-way ripple" id="tf-scan"><svg class="icon"><use href="#i-qr"></use></svg><span>扫码</span></button>
                 <button class="tf-way ripple" id="tf-ip"><svg class="icon"><use href="#i-keyboard"></use></svg><span>输 IP</span></button>
                 <button class="tf-way ripple" id="tf-search"><svg class="icon"><use href="#i-search"></use></svg><span>搜索设备</span></button>
@@ -890,19 +892,19 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
               <div class="tf-wait" id="tf-wait">
                 <div class="tf-wait-badge"><svg class="icon"><use href="#i-wifi"></use></svg><span id="tf-wait-state">未开始等待</span></div>
                 <div class="tf-myaddr">
-                  <span class="tf-myaddr-k">本机接收地址</span>
+                  <span class="tf-myaddr-k" id="tf-myaddr-k">本机接收地址</span>
                   <span class="tf-myaddr-v tnum" id="tf-myaddr">检测中…</span>
-                  <button class="icon-btn ripple" id="tf-copy" title="复制地址" aria-label="复制地址"><svg class="icon"><use href="#i-copy"></use></svg></button>
+                  <button class="icon-btn ripple" id="tf-copy" title="复制" aria-label="复制"><svg class="icon"><use href="#i-copy"></use></svg></button>
                 </div>
                 <div class="tf-qr-box">
                   <canvas id="tf-qr" width="150" height="150" style="width:150px;height:150px"></canvas>
-                  <div class="tf-qr-tip">二维码里只有这个地址。让对方扫一下，或把地址发给他，他填进发送区就能推文件过来。</div>
+                  <div class="tf-qr-tip" id="tf-qr-tip">二维码里只有这个地址。让对方扫一下，或把地址发给他，他填进发送区就能推文件过来。</div>
                 </div>
                 <div class="tf-recv-list" id="tf-recv-list"></div>
               </div>
             </div>
           </div>
-          <div class="note-line"><svg class="icon"><use href="#i-info"></use></svg><span>局域网直传不依赖公网，同路由器下断网也能用；网页本身不能监听端口，接收端需运行随附的轻量接收服务。</span></div>
+          <div class="note-line"><svg class="icon"><use href="#i-info"></use></svg><span>两种方式任选：接收码走云端中转，两台设备联网即可、无需装任何东西；局域网直传不依赖公网、同路由器下断网也能用，但接收端需运行随附的轻量接收服务。</span></div>
         </section>
       </main>
     </div>
@@ -3048,8 +3050,8 @@ const TF_PORT = 8787;                 // 轻量接收服务默认端口
 const TF_CHUNK = 512 * 1024;          // 分片 512KB，避免一口气塞大文件
 const IS_CLOUD = /\.pages\.dev$/i.test(location.hostname);
 const TF = {
-  files: [], mode: "lan", busy: false, waiting: false, inited: false,
-  myAddr: "", code: "", stream: null, scanTimer: null, pollTimer: null,
+  files: [], mode: "lan", recvMode: "lan", busy: false, waiting: false, inited: false,
+  myAddr: "", code: "", recvCode: "", stream: null, scanTimer: null, pollTimer: null,
   scanBusy: false, seen: new Set(), searchAbort: null
 };
 
@@ -3124,9 +3126,9 @@ function tfBase() {
   if (TF.mode === "cloud") return "/api/relay/" + encodeURIComponent(TF.code || ($("#tf-target").value || "").trim());
   return tfNorm($("#tf-target").value) + "/api";
 }
-/** 当前接收轮询 base（局域网：本机服务 /api；云端：同一个码） */
+/** 当前接收轮询 base（局域网：本机服务 /api；云端：接收方填的码） */
 function tfRecvBase() {
-  if (TF.mode === "cloud") return "/api/relay/" + encodeURIComponent(TF.code || "PUBLIC");
+  if (TF.recvMode === "cloud") return "/api/relay/" + encodeURIComponent(TF.recvCode || "PUBLIC");
   return tfNorm(TF.myAddr) + "/api";
 }
 
@@ -3226,9 +3228,43 @@ async function tfPoll() {
   } catch (e) { /* 服务未启动时静默重试 */ }
 }
 
-/* ---------- 三种寻址方式 ---------- */
+/* ---------- 四种寻址方式 ---------- */
 function tfSetWay(id) {
   $$(".tf-way").forEach(b => b.classList.toggle("on", b.id === id));
+}
+
+/** 接收码：接收方设一个码进入云端等待；发送方在云端填同一个码发来 */
+function tfStartCode() {
+  tfSetWay("tf-code"); tfStopScan(); tfStopSearch();
+  if (!IS_CLOUD) {
+    tfPanel(`<div class="tf-panel-t">接收码依赖云端中转，仅在 53clock.pages.dev 可用。这个 GitHub 版只能用下面三个局域网方式；想用接收码请打开 CDF 版。</div>`);
+    return;
+  }
+  const cur = TF.recvCode || tfCode();
+  const p = tfPanel(`<div class="tf-panel-t">设一个接收码（英文字母 / 数字）。把这个码告诉对方，对方在发送区切到「云端中转」填同一个码就能发给你。文件暂存中转，取走或 1 小时后自动清理。</div>
+    <div class="md-field"><input id="tf-code-input" placeholder=" " maxlength="12" autocomplete="off" value="${esc(cur)}"><label class="fl">接收码（如 P3XUTH）</label></div>
+    <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-code-rand">换一个</button><button class="md-btn btn-text ripple" id="tf-code-cancel">取消</button><button class="md-btn btn-filled ripple" id="tf-code-ok">开始等待</button></div>`);
+  const inp = $("#tf-code-input", p);
+  $("#tf-code-rand", p).addEventListener("click", () => { inp.value = tfCode(); });
+  $("#tf-code-cancel", p).addEventListener("click", tfClosePanel);
+  const go = () => {
+    let c = inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+    if (c.length < 2) { snackbar("接收码至少 2 位", { icon: "info" }); return; }
+    TF.recvCode = c; TF.recvMode = "cloud";
+    TF.seen.clear(); $("#tf-recv-list").innerHTML = "";
+    $("#tf-myaddr-k").textContent = "我的接收码";
+    $("#tf-myaddr").textContent = c;
+    const tip = $("#tf-qr-tip");
+    if (tip) tip.textContent = "把这个接收码发给对方，对方在发送区切「云端中转」填同一个码即可。文件取走或超时后自动清理。";
+    tfQR(c);
+    tfClosePanel();
+    tfSetWaiting(true, "云端等待 · 接收码 " + c);
+    snackbar("接收码 " + c + " · 等待中", { icon: "cloud-up" });
+    vibrate(8);
+  };
+  $("#tf-code-ok", p).addEventListener("click", go);
+  inp.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  inp.focus();
 }
 function tfPanel(html) {
   const p = $("#tf-way-panel");
@@ -3243,10 +3279,15 @@ function tfClosePanel() {
 }
 /** 三种方式最终归到同一个状态：填入地址 + 亮出接收地址 + 等待传输 */
 function tfApplyAddr(url, msg) {
-  TF.mode = "lan";
+  TF.mode = "lan"; TF.recvMode = "lan";
   $$(".tf-mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === "lan"));
   tfSyncMode();
   $("#tf-target").value = url;
+  $("#tf-myaddr-k").textContent = "本机接收地址";
+  $("#tf-myaddr").textContent = url;
+  const tip = $("#tf-qr-tip");
+  if (tip) tip.textContent = "二维码里只有这个地址。让对方扫一下，或把地址发给他，他填进发送区就能推文件过来。";
+  tfQR(url);
   tfClosePanel(); tfStopScan();
   tfSetWaiting(true, "等待接收中 · 目标 " + url.replace(/^https?:\/\//, ""));
   snackbar(msg || "地址已填入", { icon: "check" });
@@ -3395,31 +3436,38 @@ function initTransfer() {
     tfSyncMode(); vibrate(8);
   }));
   $("#tf-send").addEventListener("click", tfSend);
-  // 接收区三方式
+  // 接收区四方式
+  $("#tf-code").addEventListener("click", tfStartCode);
   $("#tf-scan").addEventListener("click", tfStartScan);
   $("#tf-ip").addEventListener("click", tfStartIP);
   $("#tf-search").addEventListener("click", tfStartSearch);
   $("#tf-copy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(TF.myAddr); snackbar("地址已复制", { icon: "copy" }); }
-    catch (e) { snackbar("复制失败，请长按地址手动复制", { icon: "info" }); }
+    const text = TF.recvMode === "cloud" ? TF.recvCode : TF.myAddr;
+    try { await navigator.clipboard.writeText(text); snackbar((TF.recvMode === "cloud" ? "接收码已复制" : "地址已复制"), { icon: "copy" }); }
+    catch (e) { snackbar("复制失败，请长按手动复制", { icon: "info" }); }
   });
-  // GitHub 版：云端中转置灰并提示
+  // GitHub 版：云端中转与接收码置灰并提示
   if (!IS_CLOUD) {
     const c = $("#tf-mode-cloud");
     c.disabled = true;
     $("#tf-cloud-sub").textContent = "请访问 53clock.pages.dev 使用云端中转";
+    const rc = $("#tf-code");
+    rc.disabled = true;
+    rc.title = "接收码仅在 pages.dev 可用";
   }
   tfSyncMode();
-  // 亮出本机地址 + 二维码
+  // 亮出本机地址 + 二维码（仅局域网接收模式；用户若已切到接收码则不覆盖）
   tfDetectMyAddr().then(r => {
     TF.myAddr = r.addr; TF.hasService = r.service;
+    if (TF.recvMode === "cloud") return; // 接收码模式已在等待，别覆盖
+    $("#tf-myaddr-k").textContent = "本机接收地址";
     $("#tf-myaddr").textContent = r.addr;
     tfQR(r.addr);
     if (r.service) tfSetWaiting(true, "等待接收中 · 本机服务已就绪");
     else {
       $("#tf-wait-state").textContent = "未开始等待";
-      const tip = $(".tf-qr-tip");
-      if (tip) tip.textContent = "二维码里只有这个地址。当前页面没有接收服务，只能发送；运行随附的 receiver.js 并用 http://IP:8787 打开，就能亮出地址、等待接收。";
+      const tip = $("#tf-qr-tip");
+      if (tip) tip.textContent = "当前页面没有接收服务。用「接收码」走云端中转，或运行 receiver.js 后用 http://IP:8787 打开来直连。";
     }
   });
 }
