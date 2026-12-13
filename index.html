@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
-<title>53Clock</title>
+<title>时钟 · Material You</title>
 <style>
 /* ============================================================
    MD3 Design Tokens
@@ -591,6 +591,85 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
+/* ---------- 文件传输页（第五个 tab）：上发送 / 下接收，同屏可见 ---------- */
+.tf-wrap{display:grid;gap:16px;max-width:920px;margin:0 auto}
+.tf-card{padding:16px 18px 18px;background:var(--sc-low)}
+.tf-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.tf-ic{width:40px;height:40px;border-radius:var(--sh-full);background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;flex:none}
+.tf-ic .icon{width:22px;height:22px}
+.tf-title{font-size:18px;font-weight:600;line-height:22px}
+.tf-desc{font-size:12px;color:var(--on-surface-variant);margin-top:2px;line-height:1.4}
+.tf-drop{border:1.5px dashed var(--outline);border-radius:var(--sh-lg);padding:18px 14px;text-align:center;color:var(--on-surface-variant);cursor:pointer;transition:background .2s var(--e-std),border-color .2s var(--e-std),color .2s var(--e-std);background:transparent}
+.tf-drop:hover,.tf-drop.over{background:var(--sc-high);border-color:var(--primary);color:var(--primary)}
+.tf-drop .icon{width:30px;height:30px;margin:0 auto 8px;stroke-width:1.6}
+.tf-drop-t{font-size:14px;font-weight:500;color:var(--on-surface)}
+.tf-drop-s{font-size:12px;margin-top:4px;word-break:break-all;line-height:1.5}
+.tf-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.tf-mode{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--sh-md);background:transparent;min-width:0;position:relative;overflow:hidden}
+.tf-mode .icon{width:22px;height:22px;color:var(--primary);flex:none}
+.tf-mode span{min-width:0}
+.tf-mode b{display:block;font-size:13px;font-weight:600}
+.tf-mode small{display:block;font-size:11px;color:var(--on-surface-variant);margin-top:2px;line-height:1.35}
+.tf-mode.sel{border-color:var(--primary);background:var(--secondary-container)}
+.tf-mode:disabled{opacity:.45;cursor:default}
+.tf-addr-row{display:flex;gap:8px;align-items:flex-end;margin-top:14px}
+.tf-send-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.tf-hint{font-size:12px;color:var(--on-surface-variant);flex:1;min-width:140px;line-height:1.45}
+.tf-prog{margin-top:14px}
+.tf-prog-t{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--on-surface-variant);margin-bottom:6px}
+.tf-prog-t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-bar{height:6px;border-radius:6px;background:var(--sc-highest);overflow:hidden}
+.tf-bar>div{height:100%;width:0;background:var(--primary);transition:width .2s var(--e-std)}
+.tf-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tf-way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:76px;border-radius:var(--sh-md);background:var(--sc-high);color:var(--on-surface);font-size:13px;font-weight:500;position:relative;overflow:hidden}
+.tf-way .icon{width:24px;height:24px}
+.tf-way.on{background:var(--secondary-container);color:var(--on-secondary-container)}
+.tf-panel{margin-top:12px;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--sh-md);background:var(--sc-lowest)}
+.tf-panel-t{font-size:12px;color:var(--on-surface-variant);line-height:1.55;margin-bottom:8px}
+.tf-panel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
+.tf-wait{margin-top:14px;border-top:1px solid var(--outline-variant);padding-top:14px}
+.tf-wait-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--sh-full);background:var(--sc-high);color:var(--on-surface-variant);font-size:12px;font-weight:600}
+.tf-wait-badge .icon{width:15px;height:15px}
+.tf-wait.live .tf-wait-badge{background:var(--primary-container);color:var(--on-primary-container)}
+.tf-myaddr{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tf-myaddr-k{font-size:12px;color:var(--on-surface-variant)}
+.tf-myaddr-v{font-size:15px;font-weight:600;background:var(--sc-high);padding:6px 12px;border-radius:var(--sh-sm);word-break:break-all}
+.tf-qr-box{display:flex;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+#tf-qr{background:#fff;border-radius:var(--sh-sm);image-rendering:pixelated;flex:none}
+.tf-qr-tip{font-size:12px;color:var(--on-surface-variant);line-height:1.55;flex:1;min-width:150px}
+.tf-recv-list{margin-top:10px}
+.tf-file-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--outline-variant);font-size:13px}
+.tf-file-row .icon{width:18px;height:18px;color:var(--primary)}
+.tf-file-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tf-file-row .s{font-size:11px;color:var(--on-surface-variant);flex:none}
+.tf-dev{display:flex;align-items:center;gap:10px;width:100%;padding:10px 6px;text-align:left;border-bottom:1px solid var(--outline-variant);position:relative;overflow:hidden}
+.tf-dev:last-child{border-bottom:0}
+.tf-dev .icon{width:20px;height:20px;color:var(--primary)}
+.tf-dev div{flex:1;min-width:0}
+.tf-dev b{display:block;font-size:13px;font-weight:600}
+.tf-dev small{font-size:11px;color:var(--on-surface-variant)}
+.tf-scan-video{width:100%;max-width:320px;border-radius:var(--sh-md);background:#000;display:block;margin:0 auto}
+.tf-cloud-tip{display:none;font-size:12px;color:var(--on-surface-variant);background:var(--sc-high);padding:10px 12px;border-radius:var(--sh-md);margin-bottom:12px;line-height:1.5}
+body:not(.cloud-host) .tf-cloud-tip{display:block}
+@media (min-width:768px) and (orientation:landscape){
+  /* 矮横屏把上下两块改为左右并排，保证发送与接收同屏可见 */
+  .tf-wrap{grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .tf-card{padding:12px 14px 14px}
+  .tf-head{margin-bottom:10px}
+  .tf-drop{padding:10px}
+  .tf-drop .icon{width:24px;height:24px;margin-bottom:4px}
+  .tf-modes{margin-top:4px}
+  .tf-mode{padding:9px}
+  .tf-addr-row{margin-top:10px}
+  .tf-send-actions{margin-top:10px}
+  .tf-way{height:58px}
+  .tf-wait{margin-top:10px;padding-top:10px}
+  .tf-myaddr{margin-top:8px}
+  .tf-qr-box{margin-top:10px;gap:12px}
+  #tf-qr{width:104px !important;height:104px !important}
+  .tf-qr-tip{font-size:11px;min-width:110px}
+  .tf-cloud-tip{margin-bottom:8px;padding:7px 12px}
+}
 </style>
 </head>
 <body data-theme="light" data-color="indigo">
@@ -643,6 +722,15 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
   <symbol id="i-screen-rotation" viewBox="0 0 24 24"><path d="M16 3h5v5M21 3l-6.5 6.5M8 21H3v-5M3 21l6.5-6.5"/></symbol>
   <symbol id="i-cloud-sun" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4"/><path d="M17.5 19H8a4 4 0 0 1 0-8 5 5 0 0 1 9.5 1.5A3.3 3.3 0 0 1 17.5 19z"/></symbol>
   <symbol id="i-location" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-transfer" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-lan" viewBox="0 0 24 24"><rect x="2" y="4" width="9" height="7" rx="1"/><rect x="14" y="13" width="8" height="7" rx="1"/><path d="M6.5 11v6a2 2 0 0 0 2 2H14"/></symbol>
+  <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M7 17a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 18 17"/><path d="M12 22V11m0 0-3.2 3.2M12 11l3.2 3.2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7"/></symbol>
 </svg>
 
 <div class="app">
@@ -745,6 +833,77 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 
           <div class="note-line"><svg class="icon"><use href="#i-info"></use></svg><span>网页保持打开时，到时会在屏幕中央弹出提醒；切到后台也会按绝对时间准时结束。</span></div>
         </section>
+
+        <!-- ===== TRANSFER（文件传输） ===== -->
+        <section class="view" id="view-transfer">
+          <div class="tf-cloud-tip">当前是 GitHub 版，云端中转不可用。请访问 53clock.pages.dev 使用云端中转；局域网功能不受影响。</div>
+          <div class="tf-wrap">
+
+            <!-- 发送区 -->
+            <div class="tf-card card-outlined">
+              <div class="tf-head">
+                <span class="tf-ic"><svg class="icon"><use href="#i-send"></use></svg></span>
+                <div><div class="tf-title">发送</div><div class="tf-desc">拖拽或选择文件，选一种方式推过去</div></div>
+              </div>
+              <div class="tf-drop" id="tf-drop">
+                <svg class="icon"><use href="#i-upload"></use></svg>
+                <div class="tf-drop-t">拖拽文件到这里，或点击选择</div>
+                <div class="tf-drop-s" id="tf-file-name">还没选文件</div>
+                <input type="file" id="tf-file" multiple style="display:none">
+              </div>
+              <div class="group-label" style="margin-top:16px">传输方式</div>
+              <div class="tf-modes" id="tf-modes">
+                <button class="tf-mode sel ripple" data-mode="lan">
+                  <svg class="icon"><use href="#i-lan"></use></svg>
+                  <span><b>局域网直传</b><small>同一路由器，走路由器直传，不经外部服务器</small></span>
+                </button>
+                <button class="tf-mode ripple" data-mode="cloud" id="tf-mode-cloud">
+                  <svg class="icon"><use href="#i-cloud-up"></use></svg>
+                  <span><b>云端中转</b><small id="tf-cloud-sub">暂存到中转，对方再取，文件自动过期</small></span>
+                </button>
+              </div>
+              <div class="tf-addr-row">
+                <div class="md-field"><input id="tf-target" placeholder=" " autocomplete="off"><label class="fl" id="tf-target-label">目标地址（如 http://192.168.1.5:8787）</label></div>
+              </div>
+              <div class="tf-send-actions">
+                <button class="md-btn btn-filled ripple" id="tf-send" disabled><svg class="icon"><use href="#i-send"></use></svg>开始发送</button>
+                <span class="tf-hint" id="tf-mode-hint">填对方的地址，或到下面接收区扫码 / 搜索设备自动填入</span>
+              </div>
+              <div class="tf-prog hidden" id="tf-prog">
+                <div class="tf-prog-t"><span id="tf-prog-name">准备中</span><span id="tf-prog-pct">0%</span></div>
+                <div class="tf-bar"><div id="tf-bar-fill"></div></div>
+              </div>
+            </div>
+
+            <!-- 接收区 -->
+            <div class="tf-card card-outlined">
+              <div class="tf-head">
+                <span class="tf-ic"><svg class="icon"><use href="#i-download"></use></svg></span>
+                <div><div class="tf-title">接收</div><div class="tf-desc">用一种方式确定地址，然后进入等待接收</div></div>
+              </div>
+              <div class="tf-ways" id="tf-ways">
+                <button class="tf-way ripple" id="tf-scan"><svg class="icon"><use href="#i-qr"></use></svg><span>扫码</span></button>
+                <button class="tf-way ripple" id="tf-ip"><svg class="icon"><use href="#i-keyboard"></use></svg><span>输 IP</span></button>
+                <button class="tf-way ripple" id="tf-search"><svg class="icon"><use href="#i-search"></use></svg><span>搜索设备</span></button>
+              </div>
+              <div class="tf-panel hidden" id="tf-way-panel"></div>
+              <div class="tf-wait" id="tf-wait">
+                <div class="tf-wait-badge"><svg class="icon"><use href="#i-wifi"></use></svg><span id="tf-wait-state">未开始等待</span></div>
+                <div class="tf-myaddr">
+                  <span class="tf-myaddr-k">本机接收地址</span>
+                  <span class="tf-myaddr-v tnum" id="tf-myaddr">检测中…</span>
+                  <button class="icon-btn ripple" id="tf-copy" title="复制地址" aria-label="复制地址"><svg class="icon"><use href="#i-copy"></use></svg></button>
+                </div>
+                <div class="tf-qr-box">
+                  <canvas id="tf-qr" width="150" height="150" style="width:150px;height:150px"></canvas>
+                  <div class="tf-qr-tip">二维码里只有这个地址。让对方扫一下，或把地址发给他，他填进发送区就能推文件过来。</div>
+                </div>
+                <div class="tf-recv-list" id="tf-recv-list"></div>
+              </div>
+            </div>
+          </div>
+          <div class="note-line"><svg class="icon"><use href="#i-info"></use></svg><span>局域网直传不依赖公网，同路由器下断网也能用；网页本身不能监听端口，接收端需运行随附的轻量接收服务。</span></div>
+        </section>
       </main>
     </div>
   </div>
@@ -793,6 +952,9 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 <div id="snack-host" aria-live="polite"></div>
 <input type="file" id="file-input" accept="audio/*" hidden>
 
+<script>/* QR Code Generator (c) 2009 Kazuhiko Arase, MIT */
+var qrcode=(()=>{function i(t,r){function a(t,r){l=(t=>{for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r})(h=4*u+17),e(0,0),e(h-7,0),e(0,h-7),i(),o(),v(t,r),7<=u&&d(t),null==n&&(n=y(u,c,s)),w(n,r)}var f=236,g=17,u=t,c=k[r],l=null,h=0,n=null,s=[],x={},e=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||h<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||h<=r+n||(l[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},o=function(){for(var t=8;t<h-8;t+=1)null==l[t][6]&&(l[t][6]=t%2==0);for(var r=8;r<h-8;r+=1)null==l[6][r]&&(l[6][r]=r%2==0)},i=function(){for(var t=C.getPatternPosition(u),r=0;r<t.length;r+=1)for(var e=0;e<t.length;e+=1){var n=t[r],o=t[e];if(null==l[n][o])for(var i=-2;i<=2;i+=1)for(var a=-2;a<=2;a+=1)l[n+i][o+a]=-2==i||2==i||-2==a||2==a||0==i&&0==a}},d=function(t){for(var r=C.getBCHTypeNumber(u),e=0;e<18;e+=1){var n=!t&&1==(r>>e&1);l[Math.floor(e/3)][e%3+h-8-3]=n}for(e=0;e<18;e+=1){n=!t&&1==(r>>e&1);l[e%3+h-8-3][Math.floor(e/3)]=n}},v=function(t,r){for(var r=c<<3|r,e=C.getBCHTypeInfo(r),n=0;n<15;n+=1){var o=!t&&1==(e>>n&1);n<6?l[n][8]=o:n<8?l[n+1][8]=o:l[h-15+n][8]=o}for(n=0;n<15;n+=1){o=!t&&1==(e>>n&1);n<8?l[8][h-n-1]=o:n<9?l[8][15-n-1+1]=o:l[8][15-n-1]=o}l[h-8][8]=!t},w=function(t,r){for(var e=-1,n=h-1,o=7,i=0,a=C.getMaskFunction(r),u=h-1;0<u;u-=2)for(6==u&&--u;;){for(var f,g,c=0;c<2;c+=1)null==l[n][u-c]&&(f=!1,i<t.length&&(f=1==(t[i]>>>o&1)),g=a(n,u-c),l[n][u-c]=f=g?!f:f,-1==--o)&&(i+=1,o=7);if((n+=e)<0||h<=n){n-=e,e=-e;break}}},p=function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,g=r[u].totalCount-f,n=Math.max(n,f),o=Math.max(o,g);i[u]=new Array(f);for(var c=0;c<i[u].length;c+=1)i[u][c]=255&t.getBuffer()[c+e];e+=f;var f=C.getErrorCorrectPolynomial(g),l=A(i[u],f.getLength()-1).mod(f);a[u]=new Array(f.getLength()-1);for(c=0;c<a[u].length;c+=1){var h=c+l.getLength()-a[u].length;a[u][c]=0<=h?l.getAt(h):0}}for(var s=0,c=0;c<r.length;c+=1)s+=r[c].totalCount;for(var d=new Array(s),v=0,c=0;c<n;c+=1)for(u=0;u<r.length;u+=1)c<i[u].length&&(d[v]=i[u][c],v+=1);for(c=0;c<o;c+=1)for(u=0;u<r.length;u+=1)c<a[u].length&&(d[v]=a[u][c],v+=1);return d},y=function(t,r,e){for(var n=b.getRSBlocks(t,r),o=M(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),C.getLengthInBits(a.getMode(),t)),a.write(o)}for(var u=0,i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;;){if(o.getLengthInBits()>=8*u)break;if(o.put(f,8),o.getLengthInBits()>=8*u)break;o.put(g,8)}return p(o,n)},B=(x.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=m(t);break;case"Alphanumeric":e=L(t);break;case"Byte":e=D(t);break;case"Kanji":e=S(t);break;default:throw"mode:"+r}s.push(e),n=null},x.isDark=function(t,r){if(t<0||h<=t||r<0||h<=r)throw t+","+r;return l[t][r]},x.getModuleCount=function(){return h},x.make=function(){if(u<1){for(var t=1;t<40;t++){for(var r=b.getRSBlocks(t,c),e=M(),n=0;n<s.length;n++){var o=s[n];e.put(o.getMode(),4),e.put(o.getLength(),C.getLengthInBits(o.getMode(),t)),o.write(e)}for(var i=0,n=0;n<r.length;n++)i+=r[n].dataCount;if(e.getLengthInBits()<=8*i)break}u=t}a(!1,(()=>{for(var t=0,r=0,e=0;e<8;e+=1){a(!0,e);var n=C.getLostPoint(x);(0==e||n<t)&&(t=n,r=e)}return r})())},x.createTableTag=function(t,r){t=t||2;for(var e=(e=(e=(e="")+'<table style="'+" border-width: 0px; border-style: none;")+" border-collapse: collapse;"+(" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;"))+'">'+"<tbody>",n=0;n<x.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<x.getModuleCount();o+=1)e=(e=(e=(e+='<td style=" border-width: 0px; border-style: none; border-collapse: collapse;')+" padding: 0px; margin: 0px; width: "+t+"px;")+" height: "+t+"px; background-color: ")+(x.isDark(n,o)?"#000000":"#ffffff")+';"/>';e+="</tr>"}return e=e+"</tbody>"+"</table>"},x.createSvgTag=function(t,r,e,n){for(var o,i,a={},u=("object"==typeof arguments[0]&&(t=(a=arguments[0]).cellSize,r=a.margin,e=a.alt,n=a.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null,x.getModuleCount()*t+2*r),f="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",g=(g=(g=(g=(g=(g=(g="")+'<svg version="1.1" xmlns="http://www.w3.org/2000/svg"'+(a.scalable?"":' width="'+u+'px" height="'+u+'px"'))+(' viewBox="0 0 '+u+" "+u+'" ')+' preserveAspectRatio="xMinYMin meet"')+(n.text||e.text?' role="img" aria-labelledby="'+B([n.id,e.id].join(" ").trim())+'"':"")+">")+(n.text?'<title id="'+B(n.id)+'">'+B(n.text)+"</title>":""))+(e.text?'<description id="'+B(e.id)+'">'+B(e.text)+"</description>":""))+'<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>'+'<path d="',c=0;c<x.getModuleCount();c+=1)for(i=c*t+r,o=0;o<x.getModuleCount();o+=1)x.isDark(c,o)&&(g+="M"+(o*t+r)+","+i+f);return g=g+'" stroke="transparent" fill="black"/>'+"</svg>"},x.createDataURL=function(e,t){e=e||2,t=void 0===t?4*e:t;var r=x.getModuleCount()*e+2*t,n=t,o=r-t;return T(r,r,function(t,r){return n<=t&&t<o&&n<=r&&r<o&&(t=Math.floor((t-n)/e),r=Math.floor((r-n)/e),x.isDark(r,t))?0:1})},x.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=x.getModuleCount()*t+2*r,o=(o=(o=(o=(o=(o="")+"<img"+' src="')+x.createDataURL(t,r)+'"')+' width="'+n)+'"'+' height="')+n+'"';return e&&(o=(o+=' alt="')+B(e)+'"'),o+="/>"},function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r});return x.createASCII=function(t,r){if((t=t||1)<2){var e=r;e=void 0===e?2:e;for(var n,o,i,a,u=+x.getModuleCount()+2*e,f=e,g=u-e,c={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="",s=0;s<u;s+=2){for(o=Math.floor(s-f),i=Math.floor(s+1-f),n=0;n<u;n+=1)a="█",f<=n&&n<g&&f<=s&&s<g&&x.isDark(o,Math.floor(n-f))&&(a=" "),f<=n&&n<g&&f<=s+1&&s+1<g&&x.isDark(i,Math.floor(n-f))?a+=" ":a+="█",h+=(e<1&&g<=s+1?l:c)[a];h+="\n"}return u%2&&0<e?h.substring(0,h.length-u-1)+Array(1+u).join("▀"):h.substring(0,h.length-1)}--t,r=void 0===r?2*t:r;for(var d,v,w,p=x.getModuleCount()*t+2*r,y=r,B=p-r,k=Array(t+1).join("██"),C=Array(t+1).join("  "),A="",b="",M=0;M<p;M+=1){for(v=Math.floor((M-y)/t),b="",d=0;d<p;d+=1)w=1,b+=(w=y<=d&&d<B&&y<=M&&M<B&&x.isDark(v,Math.floor((d-y)/t))?0:w)?k:C;for(v=0;v<t;v+=1)A+=b+"\n"}return A.substring(0,A.length-1)},x.renderTo2dContext=function(t,r){r=r||2;for(var e=x.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=x.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},x}i.stringToBytes=(i.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,i.createStringToBytes=function(f,g){var o=(()=>{for(var r=I(f),t=function(){var t=r.read();if(-1==t)throw"eof";return t},e=0,n={};;){var o=r.read();if(-1==o)break;var i=t(),a=t(),u=t();n[String.fromCharCode(o<<8|i)]=a<<8|u,e+=1}if(e!=g)throw e+" != "+g;return n})(),i="?".charCodeAt(0);return function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);n<128?r.push(n):"number"==typeof(n=o[t.charAt(e)])?(255&n)==n?r.push(n):(r.push(n>>>8),r.push(255&n)):r.push(i)}return r}};var r,e=1,a=2,n=4,u=8,k={L:1,M:0,Q:3,H:2},o=0,f=1,g=2,c=3,l=4,h=5,s=6,d=7,C=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],(t={}).getBCHTypeInfo=function(t){for(var r=t<<10;0<=v(r)-v(1335);)r^=1335<<v(r)-v(1335);return 21522^(t<<10|r)},t.getBCHTypeNumber=function(t){for(var r=t<<12;0<=v(r)-v(7973);)r^=7973<<v(r)-v(7973);return t<<12|r},t.getPatternPosition=function(t){return r[t-1]},t.getMaskFunction=function(t){switch(t){case o:return function(t,r){return(t+r)%2==0};case f:return function(t,r){return t%2==0};case g:return function(t,r){return r%3==0};case c:return function(t,r){return(t+r)%3==0};case l:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case h:return function(t,r){return t*r%2+t*r%3==0};case s:return function(t,r){return(t*r%2+t*r%3)%2==0};case d:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},t.getErrorCorrectPolynomial=function(t){for(var r=A([1],0),e=0;e<t;e+=1)r=r.multiply(A([1,w.gexp(e)],0));return r},t.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case e:return 10;case a:return 9;case n:case u:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case e:return 12;case a:return 11;case n:return 16;case u:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case e:return 14;case a:return 13;case n:return 16;case u:return 12;default:throw"mode:"+t}}},t.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);5<i&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var g=0;t.isDark(n,o)&&(g+=1),t.isDark(n+1,o)&&(g+=1),t.isDark(n,o+1)&&(g+=1),t.isDark(n+1,o+1)&&(g+=1),0!=g&&4!=g||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);for(var c=0,o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(c+=1);return e+=10*(Math.abs(100*c/r/r-50)/5)},t);function v(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r}var w=(()=>{for(var r=new Array(256),e=new Array(256),t=0;t<8;t+=1)r[t]=1<<t;for(t=8;t<256;t+=1)r[t]=r[t-4]^r[t-5]^r[t-6]^r[t-8];for(t=0;t<255;t+=1)e[r[t]]=t;var n={glog:function(t){if(t<1)throw"glog("+t+")";return e[t]},gexp:function(t){for(;t<0;)t+=255;for(;256<=t;)t-=255;return r[t]}};return n})();function A(n,o){if(void 0===n.length)throw n.length+"/"+o;var r=(()=>{for(var t=0;t<n.length&&0==n[t];)t+=1;for(var r=new Array(n.length-t+o),e=0;e<n.length-t;e+=1)r[e]=n[e+t];return r})(),i={getAt:function(t){return r[t]},getLength:function(){return r.length},multiply:function(t){for(var r=new Array(i.getLength()+t.getLength()-1),e=0;e<i.getLength();e+=1)for(var n=0;n<t.getLength();n+=1)r[e+n]^=w.gexp(w.glog(i.getAt(e))+w.glog(t.getAt(n)));return A(r,0)},mod:function(t){if(i.getLength()-t.getLength()<0)return i;for(var r=w.glog(i.getAt(0))-w.glog(t.getAt(0)),e=new Array(i.getLength()),n=0;n<i.getLength();n+=1)e[n]=i.getAt(n);for(n=0;n<t.getLength();n+=1)e[n]^=w.gexp(w.glog(t.getAt(n))+r);return A(e,0).mod(t)}};return i}function p(){function e(t){a+=String.fromCharCode((t=>{if(!(t<0)){if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t})(63&t))}var n=0,o=0,i=0,a="",t={writeByte:function(t){for(n=n<<8|255&t,o+=8,i+=1;6<=o;)e(n>>>o-6),o-=6},flush:function(){if(0<o&&(e(n<<6-o),o=n=0),i%3!=0)for(var t=3-i%3,r=0;r<t;r+=1)a+="="},toString:function(){return a}};return t}function y(t,r){var n=t,o=r,s=new Array(t*r),i=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,o=d(),i=0;i<r;i+=1)o.add(String.fromCharCode(i));o.add(String.fromCharCode(r)),o.add(String.fromCharCode(e));var a,u,f,t=x(),g=(a=t,f=u=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;8<=u+r;)a.writeByte(255&(t<<u|f)),r-=8-u,t>>>=8-u,u=f=0;f|=t<<u,u+=r},flush:function(){0<u&&a.writeByte(f)}}),c=(g.write(r,n),0),l=String.fromCharCode(s[c]);for(c+=1;c<s.length;){var h=String.fromCharCode(s[c]);c+=1,o.contains(l+h)?l+=h:(g.write(o.indexOf(l),n),o.size()<4095&&(o.size()==1<<n&&(n+=1),o.add(l+h)),l=h)}return g.write(o.indexOf(l),n),g.write(e,n),g.flush(),t.toByteArray()},d=function(){var r={},e=0,n={add:function(t){if(n.contains(t))throw"dup key:"+t;r[t]=e,e+=1},size:function(){return e},indexOf:function(t){return r[t]},contains:function(t){return void 0!==r[t]}};return n};return t={setPixel:function(t,r,e){s[r*n+t]=e},write:function(t){t.writeString("GIF87a"),t.writeShort(n),t.writeShort(o),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(n),t.writeShort(o),t.writeByte(0);for(var r=i(2),e=(t.writeByte(2),0);255<r.length-e;)t.writeByte(255),t.writeBytes(r,e,255),e+=255;t.writeByte(r.length-e),t.writeBytes(r,e,r.length-e),t.writeByte(0),t.writeString(";")}}}B=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],(t={}).getRSBlocks=function(t,r){var e=((t,r)=>{switch(r){case k.L:return B[4*(t-1)+0];case k.M:return B[4*(t-1)+1];case k.Q:return B[4*(t-1)+2];case k.H:return B[4*(t-1)+3];default:return}})(t,r);if(void 0===e)throw"bad rs block @ typeNumber:"+t+"/errorCorrectionLevel:"+r;for(var n,o,i=e.length/3,a=[],u=0;u<i;u+=1)for(var f=e[3*u+0],g=e[3*u+1],c=e[3*u+2],l=0;l<f;l+=1)a.push((n=c,void 0,(o={}).totalCount=g,o.dataCount=n,o));return a};var B,t,b=t,M=function(){var e=[],n=0,o={getBuffer:function(){return e},getAt:function(t){var r=Math.floor(t/8);return 1==(e[r]>>>7-t%8&1)},put:function(t,r){for(var e=0;e<r;e+=1)o.putBit(1==(t>>>r-e-1&1))},getLengthInBits:function(){return n},putBit:function(t){var r=Math.floor(n/8);e.length<=r&&e.push(0),t&&(e[r]|=128>>>n%8),n+=1}};return o},m=function(t){var r=e,n=t,t={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+2<r.length;)t.put(o(r.substring(e,e+3)),10),e+=3;e<r.length&&(r.length-e==1?t.put(o(r.substring(e,e+1)),4):r.length-e==2&&t.put(o(r.substring(e,e+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return t},L=function(t){var r=a,n=t,t={getMode:function(){return r},getLength:function(t){return n.length},write:function(t){for(var r=n,e=0;e+1<r.length;)t.put(45*o(r.charAt(e))+o(r.charAt(e+1)),11),e+=2;e<r.length&&t.put(o(r.charAt(e)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return t},D=function(t){var r=n,e=i.stringToBytes(t),t={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=0;r<e.length;r+=1)t.put(e[r],8)}};return t},S=function(t){var r=u,e=i.stringToBytesFuncs.SJIS;if(!e)throw"sjis not supported.";var n=e("友");if(2!=n.length||38726!=(n[0]<<8|n[1]))throw"sjis not supported.";var o=e(t),n={getMode:function(){return r},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}t.put(n=192*(n>>>8&255)+(255&n),13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return n},x=function(){var e=[],o={writeByte:function(t){e.push(255&t)},writeShort:function(t){o.writeByte(t),o.writeByte(t>>>8)},writeBytes:function(t,r,e){r=r||0,e=e||t.length;for(var n=0;n<e;n+=1)o.writeByte(t[n+r])},writeString:function(t){for(var r=0;r<t.length;r+=1)o.writeByte(t.charCodeAt(r))},toByteArray:function(){return e},toString:function(){var t="";t+="[";for(var r=0;r<e.length;r+=1)0<r&&(t+=","),t+=e[r];return t+="]"}};return o},I=function(t){var e=t,n=0,o=0,i=0,t={read:function(){for(;i<8;){if(n>=e.length){if(0==i)return-1;throw"unexpected end of file./"+i}var t=e.charAt(n);if(n+=1,"="==t)return i=0,-1;t.match(/^\s$/)||(o=o<<6|a(t.charCodeAt(0)),i+=6)}var r=o>>>i-8&255;return i-=8,r}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return t},T=function(t,r,e){for(var n=y(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));for(var a=x(),u=(n.write(a),p()),f=a.toByteArray(),g=0;g<f.length;g+=1)u.writeByte(f[g]);return u.flush(),"data:image/gif;base64,"+u};return i})();qrcode.stringToBytesFuncs["UTF-8"]=function(t){for(var r=t,e=[],n=0;n<r.length;n++){var o=r.charCodeAt(n);o<128?e.push(o):o<2048?e.push(192|o>>6,128|63&o):o<55296||57344<=o?e.push(224|o>>12,128|o>>6&63,128|63&o):(n++,o=65536+((1023&o)<<10|1023&r.charCodeAt(n)),e.push(240|o>>18,128|o>>12&63,128|o>>6&63,128|63&o))}return e},(t=>{"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())})(function(){return qrcode});
+</script>
 <script>
 "use strict";
 /* ============================================================
@@ -1307,7 +1469,8 @@ const VIEWS = [
   { id: "world", n: "世界时钟", i: "world", title: "世界时钟", fab: "添加城市" },
   { id: "alarm", n: "闹钟", i: "alarm", title: "闹钟", fab: "添加闹钟" },
   { id: "stopwatch", n: "秒表", i: "stopwatch", title: "秒表", fab: "" },
-  { id: "timer", n: "计时器", i: "timer", title: "计时器", fab: "" }
+  { id: "timer", n: "计时器", i: "timer", title: "计时器", fab: "" },
+  { id: "transfer", n: "传输", i: "transfer", title: "文件传输", fab: "" }
 ];
 function buildNav() {
   const rail = $("#rail-list"), bar = $("#nav-bar");
@@ -1332,6 +1495,7 @@ function commitView(id) {
   if (id === "timer") TP?.refresh?.();
   if (id === "world") renderWorld();
   if (id === "alarm") renderAlarms();
+  if (id === "transfer") initTransfer();
 }
 
 /** 让底栏目标图标表演：闹钟摇两下耳朵，其余转一圈；结束自动移除 class 回到定格态 */
@@ -2742,11 +2906,11 @@ function settingsDialog() {
     <button class="list-row ripple" id="pick-font"><span class="lr-icon">${I("textsize")}</span><span class="lr-txt"><b>自定义字体（TTF）</b><small id="font-name">${esc(st.fontName || "默认字体")}</small></span><span style="color:var(--primary);font-size:13px;font-weight:600">${st.fontId ? "更换" : "上传"}</span></button>
     ${st.fontId ? '<button class="md-btn btn-text ripple" id="clear-font" style="margin-left:auto;margin-top:6px">' + I("reset") + '恢复默认</button>' : ""}
     <button class="list-row ripple" id="test-chime"><span class="lr-icon">${I("volume")}</span><span class="lr-txt"><b>提示音试听</b><small>听听声音是否合适</small></span>${I("play")}</button>
-    <p class="field-help" style="text-align:center;margin-top:16px;line-height:1.6">53时钟 V0.9(beta)</p>
+    <p class="field-help" style="text-align:center;margin-top:16px;line-height:1.6">Material Design 3 · 纯前端离线运行<br>所有设置与闹钟保存在本机浏览器中</p>
   `;
   openDialog({
-    fullscreen: wantFullscreen(), icon: "settings", headline: "设置", sub: " ", body,
-    actions: [{ label: "完成", type: "btn-filled", onClick: () => { renderWorld(); renderAlarms(); toast("设置保存成功!"); } }],
+    fullscreen: wantFullscreen(), icon: "settings", headline: "设置", sub: "按 Material You 规范定制", body,
+    actions: [{ label: "完成", type: "btn-filled", onClick: () => { renderWorld(); renderAlarms(); toast("设置已保存"); } }],
     onOpen: (dlg) => {
       const upd = () => { applyTheme(); renderWorld(); renderAlarms(); };
       $$("[data-th]", dlg).forEach(b => b.addEventListener("click", () => { st.theme = b.dataset.th; $$("[data-th]", dlg).forEach(x => x.classList.toggle("on", x === b)); save(); upd(); }));
@@ -2783,7 +2947,7 @@ function settingsDialog() {
         }
         st.notify = v; save();
       };
-      window.__switches["set-preview"] = v => { st.previewUI = v; save(); toast(v ? "已开启预览版UI" : "已关闭预览版UI"); };
+      window.__switches["set-preview"] = v => { st.previewUI = v; save(); toast(v ? "已开启全屏设置界面" : "已关闭全屏设置界面"); };
       $("#pick-font", dlg).addEventListener("click", () => $("#ttf-input").click());
       $("#clear-font", dlg)?.addEventListener("click", () => {
         clearFont({
@@ -2873,7 +3037,396 @@ function loop() {
   }
   setTimeout(loop, 200);
 }
+/* ============================================================
+   X. 文件传输（第五个 tab）
+   统一模型：拿到一个 base 地址 → Fetch POST 分片过去。
+   局域网 base = http://IP:端口/api（直传，不经外部服务器）
+   云端   base = /api/relay/<码>（同源中转接口）
+   两者共用同一套 sendTo / poll 代码，只是 URL 不同。
+   ============================================================ */
+const TF_PORT = 8787;                 // 轻量接收服务默认端口
+const TF_CHUNK = 512 * 1024;          // 分片 512KB，避免一口气塞大文件
+const IS_CLOUD = /\.pages\.dev$/i.test(location.hostname);
+const TF = {
+  files: [], mode: "lan", busy: false, waiting: false, inited: false,
+  myAddr: "", code: "", stream: null, scanTimer: null, pollTimer: null,
+  scanBusy: false, seen: new Set(), searchAbort: null
+};
+
+function tfNorm(v) {
+  let s = String(v || "").trim();
+  if (!s) return "";
+  if (!/^https?:\/\//i.test(s)) s = "http://" + s;
+  return s.replace(/\/+$/, "");
+}
+function tfJSON(url, ms) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 4000);
+  return fetch(url, { signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .finally(() => clearTimeout(to));
+}
+function tfSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+function tfCode() {
+  const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let s = ""; for (let i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)];
+  return s;
+}
+/** 本机局域网 IP：WebRTC ICE 候选（拿不到时由本地服务 /api/info 兜底） */
+async function tfLanIP() {
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    pc.createDataChannel("x");
+    const ip = await new Promise(res => {
+      let done = false;
+      pc.onicecandidate = e => {
+        if (done || !e.candidate) return;
+        const m = /([0-9]{1,3}(\.[0-9]{1,3}){3})/.exec(e.candidate.candidate || "");
+        if (m && !/^(0\.|127\.|169\.254\.)/.test(m[1])) { done = true; res(m[1]); }
+      };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => res(null));
+      setTimeout(() => { if (!done) res(null); }, 2200);
+    });
+    try { pc.close(); } catch (e) { }
+    return ip;
+  } catch (e) { return null; }
+}
+/** 亮出本机接收地址：优先本地服务的 /api/info，其次 WebRTC，最后当前地址 */
+async function tfDetectMyAddr() {
+  try {
+    const j = await tfJSON(location.origin + "/api/info", 1500);
+    if (j && j.addr) return { addr: j.addr, service: true };
+  } catch (e) { }
+  const ip = await tfLanIP();
+  if (ip) return { addr: "http://" + ip + ":" + TF_PORT, service: false };
+  return { addr: location.origin, service: false };
+}
+
+/** 二维码：内容只有纯地址文本 */
+function tfQR(text) {
+  const cv = $("#tf-qr");
+  if (!cv || typeof qrcode === "undefined" || !text) return;
+  try {
+    const qr = qrcode(0, "M"); qr.addData(text, "Byte"); qr.make();
+    const n = qr.getModuleCount(), pad = 2, cell = Math.max(2, Math.floor(160 / (n + pad * 2)));
+    const size = (n + pad * 2) * cell;
+    cv.width = size; cv.height = size;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#1D1B20";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect((c + pad) * cell, (r + pad) * cell, cell, cell);
+    const px = Math.min(150, size) + "px";
+    cv.style.width = px; cv.style.height = px;
+  } catch (e) { }
+}
+
+/** 当前发送 base（局域网：对方地址 /api；云端：中转 /api/relay/<码>） */
+function tfBase() {
+  if (TF.mode === "cloud") return "/api/relay/" + encodeURIComponent(TF.code || ($("#tf-target").value || "").trim());
+  return tfNorm($("#tf-target").value) + "/api";
+}
+/** 当前接收轮询 base（局域网：本机服务 /api；云端：同一个码） */
+function tfRecvBase() {
+  if (TF.mode === "cloud") return "/api/relay/" + encodeURIComponent(TF.code || "PUBLIC");
+  return tfNorm(TF.myAddr) + "/api";
+}
+
+function tfMixed() { return location.protocol === "https:"; }
+
+/** 统一发送：分片 POST 到 base/chunk，两种方式共用 */
+async function tfSendTo(base, file, onProgress) {
+  const id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const total = Math.max(1, Math.ceil(file.size / TF_CHUNK));
+  for (let i = 0; i < total; i++) {
+    const blob = file.slice(i * TF_CHUNK, Math.min(file.size, (i + 1) * TF_CHUNK));
+    const q = `?id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}&i=${i}&n=${total}&size=${file.size}`;
+    const res = await fetch(base + "/chunk" + q, {
+      method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob
+    });
+    if (!res.ok) throw new Error("第 " + (i + 1) + " 片失败（" + res.status + "）");
+    onProgress && onProgress((i + 1) / total);
+  }
+  return id;
+}
+
+async function tfSend() {
+  if (TF.busy) return;
+  if (!TF.files.length) { snackbar("先选一个文件", { icon: "info" }); return; }
+  if (TF.mode === "cloud" && !IS_CLOUD) { snackbar("云端中转请访问 53clock.pages.dev", { icon: "info" }); return; }
+  if (TF.mode === "cloud") {
+    const c = ($("#tf-target").value || "").trim().toUpperCase();
+    TF.code = c || tfCode();
+    $("#tf-target").value = TF.code;
+  }
+  const base = tfBase();
+  if (TF.mode === "lan" && !tfNorm($("#tf-target").value)) { snackbar("先填目标地址", { icon: "info" }); return; }
+  if (TF.mode === "lan" && tfMixed()) {
+    snackbar("HTTPS 页面不能直连局域网，请用局域网地址打开本页", { icon: "info" });
+    return;
+  }
+  TF.busy = true;
+  const btn = $("#tf-send"); btn.disabled = true;
+  $("#tf-prog").classList.remove("hidden");
+  let ok = 0;
+  try {
+    for (let k = 0; k < TF.files.length; k++) {
+      const f = TF.files[k];
+      $("#tf-prog-name").textContent = `${f.name}（${k + 1}/${TF.files.length}）`;
+      await tfSendTo(base, f, p => {
+        const pct = Math.round(((k + p) / TF.files.length) * 100);
+        $("#tf-bar-fill").style.width = pct + "%";
+        $("#tf-prog-pct").textContent = pct + "%";
+      });
+      ok++;
+    }
+    if (TF.mode === "cloud") snackbar(`已发送，把接收码 ${TF.code} 告诉对方`, { icon: "cloud-up" });
+    else snackbar(`已发送 ${ok} 个文件`, { icon: "check" });
+    vibrate(12);
+  } catch (e) {
+    snackbar("发送失败：" + (e.message || e), { icon: "info" });
+  } finally {
+    TF.busy = false; btn.disabled = false;
+    setTimeout(() => { $("#tf-prog").classList.add("hidden"); $("#tf-bar-fill").style.width = "0%"; }, 1600);
+  }
+}
+
+/* ---------- 等待接收 ---------- */
+function tfSetWaiting(on, label) {
+  TF.waiting = on;
+  $("#tf-wait").classList.toggle("live", on);
+  $("#tf-wait-state").textContent = on ? (label || "等待接收中 · 自动检查") : "未开始等待";
+  if (TF.pollTimer) { clearInterval(TF.pollTimer); TF.pollTimer = null; }
+  if (on) { tfPoll(); TF.pollTimer = setInterval(tfPoll, 1500); }
+}
+async function tfPoll() {
+  if (!TF.waiting) return;
+  const base = tfRecvBase();
+  try {
+    const j = await tfJSON(base + "/poll", 3500);
+    const list = (j && j.files) || [];
+    for (const f of list) {
+      const key = f.id + "|" + f.name;
+      if (TF.seen.has(key)) continue;
+      TF.seen.add(key);
+      const row = document.createElement("div");
+      row.className = "tf-file-row";
+      row.innerHTML = `<svg class="icon"><use href="#i-file"></use></svg><span class="n">${esc(f.name)}</span><span class="s">${tfSize(f.size || 0)}</span>
+        <button class="md-btn btn-tonal ripple" style="height:32px;padding:0 14px;font-size:12px" data-dl="${esc(f.id)}">下载</button>`;
+      const dl = $("button[data-dl]", row);
+      dl.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = base + "/file/" + encodeURIComponent(f.id);
+        a.download = f.name || "download";
+        document.body.appendChild(a); a.click(); a.remove();
+        snackbar("开始下载 " + (f.name || ""), { icon: "download" });
+      });
+      $("#tf-recv-list").appendChild(row);
+      snackbar("收到文件：" + f.name, { icon: "download" });
+      vibrate(12);
+    }
+  } catch (e) { /* 服务未启动时静默重试 */ }
+}
+
+/* ---------- 三种寻址方式 ---------- */
+function tfSetWay(id) {
+  $$(".tf-way").forEach(b => b.classList.toggle("on", b.id === id));
+}
+function tfPanel(html) {
+  const p = $("#tf-way-panel");
+  p.innerHTML = html;
+  p.classList.remove("hidden");
+  return p;
+}
+function tfClosePanel() {
+  $("#tf-way-panel").classList.add("hidden");
+  $("#tf-way-panel").innerHTML = "";
+  $$(".tf-way").forEach(b => b.classList.remove("on"));
+}
+/** 三种方式最终归到同一个状态：填入地址 + 亮出接收地址 + 等待传输 */
+function tfApplyAddr(url, msg) {
+  TF.mode = "lan";
+  $$(".tf-mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === "lan"));
+  tfSyncMode();
+  $("#tf-target").value = url;
+  tfClosePanel(); tfStopScan();
+  tfSetWaiting(true, "等待接收中 · 目标 " + url.replace(/^https?:\/\//, ""));
+  snackbar(msg || "地址已填入", { icon: "check" });
+  vibrate(8);
+}
+
+async function tfStartScan() {
+  tfSetWay("tf-scan"); tfStopScan(); tfStopSearch();
+  if (!("BarcodeDetector" in window)) {
+    tfPanel(`<div class="tf-panel-t">当前浏览器不支持直接识别二维码，请用「输 IP」，或让对方把地址文本发给你后粘贴。Chrome / Edge / 安卓浏览器可直接扫。</div>`);
+    return;
+  }
+  const p = tfPanel(`<div class="tf-panel-t">摄像头已打开，把对方屏幕上的二维码放进画面里。扫到地址会自动填入并进入等待接收。</div>
+    <video class="tf-scan-video" id="tf-scan-video" autoplay playsinline muted></video>
+    <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-scan-cancel">关闭摄像头</button></div>`);
+  $("#tf-scan-cancel", p).addEventListener("click", () => { tfStopScan(); tfClosePanel(); });
+  try {
+    TF.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const v = $("#tf-scan-video", p);
+    v.srcObject = TF.stream; await v.play();
+    const det = new BarcodeDetector({ formats: ["qr_code"] });
+    TF.scanTimer = setInterval(async () => {
+      if (TF.scanBusy || !$("#tf-scan-video")) return;
+      TF.scanBusy = true;
+      try {
+        const codes = await det.detect($("#tf-scan-video"));
+        if (codes && codes.length) {
+          const url = tfNorm(codes[0].rawValue);
+          if (url) { tfApplyAddr(url, "扫码成功 · " + url.replace(/^https?:\/\//, "")); }
+        }
+      } catch (e) { }
+      TF.scanBusy = false;
+    }, 320);
+  } catch (e) {
+    tfPanel(`<div class="tf-panel-t">无法调起摄像头：${esc(e.message || e)}。请检查权限，或改用「输 IP」。</div>`);
+  }
+}
+function tfStopScan() {
+  if (TF.scanTimer) { clearInterval(TF.scanTimer); TF.scanTimer = null; }
+  if (TF.stream) { try { TF.stream.getTracks().forEach(t => t.stop()); } catch (e) { } TF.stream = null; }
+  TF.scanBusy = false;
+}
+
+function tfStartIP() {
+  tfSetWay("tf-ip"); tfStopScan(); tfStopSearch();
+  const p = tfPanel(`<div class="tf-panel-t">输入对方的地址和端口，确认后进入等待接收。</div>
+    <div class="md-field"><input id="tf-ip-input" placeholder=" " autocomplete="off" value="${esc(tfNorm($("#tf-target").value))}"><label class="fl">IP 和端口（如 192.168.1.5:8787）</label></div>
+    <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-ip-cancel">取消</button><button class="md-btn btn-filled ripple" id="tf-ip-ok">确认</button></div>`);
+  $("#tf-ip-cancel", p).addEventListener("click", tfClosePanel);
+  const go = () => { const u = tfNorm($("#tf-ip-input", p).value); if (!u) { snackbar("请输入地址", { icon: "info" }); return; } tfApplyAddr(u, "地址已填入 · " + u.replace(/^https?:\/\//, "")); };
+  $("#tf-ip-ok", p).addEventListener("click", go);
+  $("#tf-ip-input", p).addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  $("#tf-ip-input", p).focus();
+}
+
+function tfStopSearch() { if (TF.searchAbort) { try { TF.searchAbort.abort(); } catch (e) { } TF.searchAbort = null; } }
+/** IP 段扫描：并发受控，避免卡死浏览器 */
+async function tfStartSearch() {
+  tfSetWay("tf-search"); tfStopScan(); tfStopSearch();
+  if (tfMixed()) {
+    tfPanel(`<div class="tf-panel-t">HTTPS 页面不能探测局域网 http 地址。请通过局域网地址（http://192.168.1.x:8787）打开本页，再用「搜索设备」。</div>`);
+    return;
+  }
+  tfPanel(`<div class="tf-panel-t">正在判断本机网段…</div>`);
+  const ip = await tfLanIP();
+  const seed = ip || (/^http:\/\/([0-9.]+)/.exec(tfNorm(TF.myAddr)) || [])[1];
+  if (!seed) { tfPanel(`<div class="tf-panel-t">没能自动判断网段，请用「输 IP」手动填。</div>`); return; }
+  const pre = seed.split(".").slice(0, 3).join(".");
+  const p = tfPanel(`<div class="tf-panel-t">正在扫描 ${pre}.1 – ${pre}.254 的 ${TF_PORT} 端口…<span id="tf-scan-cnt">0</span> / 254</div>
+    <div id="tf-dev-list"></div>
+    <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-search-stop">停止</button></div>`);
+  $("#tf-search-stop", p).addEventListener("click", () => { tfStopSearch(); const c = $("#tf-scan-cnt", p); if (c) c.textContent = "已停止"; });
+  TF.searchAbort = new AbortController();
+  const sig = TF.searchAbort.signal;
+  const found = [];
+  const jobs = [];
+  for (let i = 1; i <= 254; i++) jobs.push(i);
+  let done = 0;
+  const worker = async () => {
+    while (jobs.length && !sig.aborted) {
+      const i = jobs.shift();
+      try {
+        const c = new AbortController(), t = setTimeout(() => c.abort(), 700);
+        const r = await fetch(`http://${pre}.${i}:${TF_PORT}/api/ping`, { signal: c.signal });
+        clearTimeout(t);
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.app === "53clock") {
+            found.push({ addr: `http://${pre}.${i}:${TF_PORT}`, name: j.name || "未命名设备" });
+            const box = $("#tf-dev-list", p);
+            if (box) {
+              const b = document.createElement("button");
+              b.className = "tf-dev ripple";
+              b.innerHTML = `<svg class="icon"><use href="#i-lan"></use></svg><div><b>${esc(j.name || "未命名设备")}</b><small>${pre}.${i}:${TF_PORT}</small></div><svg class="icon"><use href="#i-chevron"></use></svg>`;
+              b.addEventListener("click", () => tfApplyAddr(`http://${pre}.${i}:${TF_PORT}`, "已选设备 · " + (j.name || pre + "." + i)));
+              box.appendChild(b);
+            }
+          }
+        }
+      } catch (e) { }
+      done++;
+      const c = $("#tf-scan-cnt", p); if (c) c.textContent = done;
+    }
+  };
+  await Promise.all(Array.from({ length: 10 }, worker));
+  const cnt = $("#tf-scan-cnt", p);
+  if (cnt && !sig.aborted) cnt.parentElement.innerHTML = `扫描完成，找到 ${found.length} 台设备。点设备即可填入地址并进入等待接收。`;
+}
+
+/* ---------- 界面状态 ---------- */
+function tfSyncMode() {
+  const cloud = TF.mode === "cloud";
+  $$(".tf-mode").forEach(b => b.classList.toggle("sel", b.dataset.mode === TF.mode));
+  $("#tf-target-label").textContent = cloud ? "接收码（发给对方）" : "目标地址（如 http://192.168.1.5:8787）";
+  $("#tf-mode-hint").textContent = cloud
+    ? "发送方和接收方填同一个码；文件暂存中转，取走或超时后自动清理"
+    : (tfMixed() ? "HTTPS 页面不能直连局域网，请用局域网地址打开本页" : "填对方的地址，或到下面接收区扫码 / 搜索设备自动填入");
+  $("#tf-target").placeholder = cloud ? " " : " ";
+  $("#tf-send").disabled = false;
+}
+function tfSetFiles(list) {
+  TF.files = [...list].slice(0, 20);
+  $("#tf-file-name").textContent = TF.files.length
+    ? TF.files.map(f => f.name).join("、") + "（共 " + tfSize(TF.files.reduce((a, b) => a + b.size, 0)) + "）"
+    : "还没选文件";
+  $("#tf-send").disabled = false;
+}
+
+function initTransfer() {
+  if (TF.inited) { tfSyncMode(); return; }
+  TF.inited = true;
+  TF.code = tfCode();
+  // 发送区：选择 / 拖拽
+  const drop = $("#tf-drop"), inp = $("#tf-file");
+  drop.addEventListener("click", () => inp.click());
+  inp.addEventListener("change", () => { if (inp.files.length) tfSetFiles(inp.files); });
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) tfSetFiles(e.dataTransfer.files); });
+  // 传输方式
+  $$(".tf-mode").forEach(b => b.addEventListener("click", () => {
+    if (b.disabled) return;
+    TF.mode = b.dataset.mode;
+    if (TF.mode === "cloud") { $("#tf-target").value = TF.code; tfSetWaiting(false); }
+    else { $("#tf-target").value = $("#tf-target").value.startsWith("http") ? $("#tf-target").value : ""; }
+    tfSyncMode(); vibrate(8);
+  }));
+  $("#tf-send").addEventListener("click", tfSend);
+  // 接收区三方式
+  $("#tf-scan").addEventListener("click", tfStartScan);
+  $("#tf-ip").addEventListener("click", tfStartIP);
+  $("#tf-search").addEventListener("click", tfStartSearch);
+  $("#tf-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(TF.myAddr); snackbar("地址已复制", { icon: "copy" }); }
+    catch (e) { snackbar("复制失败，请长按地址手动复制", { icon: "info" }); }
+  });
+  // GitHub 版：云端中转置灰并提示
+  if (!IS_CLOUD) {
+    const c = $("#tf-mode-cloud");
+    c.disabled = true;
+    $("#tf-cloud-sub").textContent = "请访问 53clock.pages.dev 使用云端中转";
+  }
+  tfSyncMode();
+  // 亮出本机地址 + 二维码
+  tfDetectMyAddr().then(r => {
+    TF.myAddr = r.addr; TF.hasService = r.service;
+    $("#tf-myaddr").textContent = r.addr;
+    tfQR(r.addr);
+    if (r.service) tfSetWaiting(true, "等待接收中 · 本机服务已就绪");
+    else {
+      $("#tf-wait-state").textContent = "未开始等待";
+      const tip = $(".tf-qr-tip");
+      if (tip) tip.textContent = "二维码里只有这个地址。当前页面没有接收服务，只能发送；运行随附的 receiver.js 并用 http://IP:8787 打开，就能亮出地址、等待接收。";
+    }
+  });
+}
+
 function init() {
+  buildNav(); buildTicks();
+  document.body.classList.toggle("cloud-host", IS_CLOUD);
   buildNav(); buildTicks();
   TP = mountTimePicker($("#timer-tp"), [
     { key: "h", min: 0, max: 99, label: "小时", pad: true },
@@ -2889,6 +3442,11 @@ function init() {
   loop();
 }
 init();
+/* 只在正式部署域名注册 SW；局域网接收服务本来就同源离线可用，不需要缓存层 */
+if ("serviceWorker" in navigator && /pages\.dev$|github\.io$/i.test(location.hostname)) {
+  /* 用相对路径注册：用户站点(xxx.github.io)与项目站点(xxx.github.io/仓库名/)都正确 */
+  navigator.serviceWorker.register("./sw.js").catch(() => { });
+}
 </script>
 </body>
 </html>
