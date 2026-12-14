@@ -1135,18 +1135,54 @@ function cssVarHex(name) {
   if (!m) return "#FFFFFF";
   return "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join("").toUpperCase();
 }
+/* 每个预置色对应的 APP 原生栏配色（显式写死，浅/深各一套）：
+   top    = 网页顶部区域色（对应 --page，让 APP 状态栏与网页顶部一致）
+   bottom = 网页 tab 栏色（对应 --sc-low，让 APP 底栏与网页 tab 栏一致）
+   accent = 强调色
+   与 window.NativeBridge.setThemeColors(顶栏, 底栏, 强调色, 是否深色) 一一对应。
+   自定义 HEX 不在表内 → 走动态兜底并弹窗提示可能不适配 APP。 */
+const APP_COLORS = {
+  indigo: { l: ["#F9F6FC", "#F7F2FA", "#415F91"], d: ["#111016", "#1D1B20", "#AAC7FF"] },
+  violet: { l: ["#F9F6FC", "#F7F2FA", "#6750A4"], d: ["#111016", "#1D1B20", "#D0BCFF"] },
+  teal:   { l: ["#F9F6FC", "#F7F2FA", "#006A6A"], d: ["#111016", "#1D1B20", "#6FF7F0"] },
+  rose:   { l: ["#F9F6FC", "#F7F2FA", "#9C4146"], d: ["#111016", "#1D1B20", "#FFB3B5"] },
+  green:  { l: ["#F9F6FC", "#F7F2FA", "#3E6837"], d: ["#111016", "#1D1B20", "#A6D793"] },
+  orange: { l: ["#F9F6FC", "#F7F2FA", "#8A5000"], d: ["#111016", "#1D1B20", "#FFB951"] },
+  app:    { l: ["#F9F6FC", "#EDEBF4", "#5D4FE8"], d: ["#141126", "#211D33", "#A9A2F6"] }
+};
 // 每次主题/配色变化，把当前顶栏、底栏、强调色与明暗模式告诉安卓原生层；非 APP 环境静默跳过
 function notifyAppTheme() {
   try {
     const bridge = window.NativeBridge;
     if (!bridge || typeof bridge.setThemeColors !== "function") return;
-    bridge.setThemeColors(
-      cssVarHex("--page"),      // 顶栏 HEX
-      cssVarHex("--sc-low"),    // 底栏 HEX
-      cssVarHex("--primary"),   // 强调色 HEX
-      resolvedTheme() === "dark" // 是否深色
-    );
+    const dark = resolvedTheme() === "dark";
+    const preset = APP_COLORS[S.settings.color];
+    let top, bottom, accent;
+    if (preset) {
+      const v = dark ? preset.d : preset.l;
+      top = v[0]; bottom = v[1]; accent = v[2];
+    } else {
+      // 自定义 HEX：预设表没有对应值，动态取当前渲染色兜底，保证 APP 仍跟随
+      top = cssVarHex("--page"); bottom = cssVarHex("--sc-low"); accent = cssVarHex("--primary");
+    }
+    bridge.setThemeColors(top, bottom, accent, dark);
   } catch (e) { }
+}
+/* 自定义颜色在 APP 上没有预设原生栏配色 → 弹窗提示可能不适配（本次会话只提示一次） */
+let _appCustomWarned = false, _appWarnTimer = null;
+function scheduleAppWarn() {
+  const bridge = window.NativeBridge;
+  if (!bridge || typeof bridge.setThemeColors !== "function" || _appCustomWarned) return;
+  clearTimeout(_appWarnTimer);
+  _appWarnTimer = setTimeout(() => {
+    if (_appCustomWarned) return;
+    _appCustomWarned = true;
+    openDialog({
+      icon: "palette", headline: "自定义颜色",
+      body: '<p class="field-help" style="text-align:center;line-height:1.8;font-size:14px">自定义 HEX 颜色没有对应的 APP 原生配色，<br>状态栏 / 底栏可能无法完全适配安卓 APP。<br>如需完全适配，请从预设颜色中选择。</p>',
+      actions: [{ label: "知道了", type: "btn-filled" }]
+    });
+  }, 900);
 }
 function applyTheme() {
   const t = resolvedTheme();
@@ -3097,14 +3133,14 @@ function settingsDialog() {
         st.customColor = "#" + h.toUpperCase(); st.color = "custom";
         hexHelp.textContent = "当前自定义色：" + st.customColor; hexHelp.style.color = "";
         $$("[data-tc]", dlg).forEach(x => x.classList.toggle("on", x.dataset.tc === "custom"));
-        save(); applyTheme(); renderWorld(); renderAlarms(); return true;
+        save(); applyTheme(); renderWorld(); renderAlarms(); scheduleAppWarn(); return true;
       };
       hexInput.addEventListener("input", e => applyHex(e.target.value));
       $$("[data-tc]", dlg).forEach(b => {
         b.addEventListener("click", () => {
           if (b.dataset.tc === "custom") {
             $$("[data-tc]", dlg).forEach(x => x.classList.remove("on")); b.classList.add("on");
-            if (st.customColor) { hexInput.value = st.customColor; st.color = "custom"; save(); applyTheme(); renderWorld(); }
+            if (st.customColor) { hexInput.value = st.customColor; st.color = "custom"; save(); applyTheme(); renderWorld(); scheduleAppWarn(); }
             else { st.color = "custom"; save(); hexInput.focus(); }
             return;
           }
