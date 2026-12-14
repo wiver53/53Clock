@@ -30,6 +30,15 @@
 [data-color="rose"]  { --p-l:#9C4146; --op-l:#FFF; --pc-l:#FFDADB; --opc-l:#40000A; --p-d:#FFB3B5; --op-d:#680016; --pc-d:#8C1D24; --opc-d:#FFDADB; --t-l:#74565A; --tc-l:#FFD9E2; --t-d:#E2BDC3; --tc-d:#5A3F43; }
 [data-color="green"] { --p-l:#3E6837; --op-l:#FFF; --pc-l:#B9F0A8; --opc-l:#0A2000; --p-d:#A6D793; --op-d:#1B370F; --pc-d:#2B5023; --opc-d:#B9F0A8; --t-l:#55624E; --tc-l:#DAE7D0; --t-d:#BFCBB5; --tc-d:#414A3C; }
 [data-color="orange"]{ --p-l:#8A5000; --op-l:#FFF; --pc-l:#FFDDB7; --opc-l:#2C1600; --p-d:#FFB951; --op-d:#4A2800; --pc-d:#6A3C00; --opc-d:#FFDDB7; --t-l:#725B42; --tc-l:#F7DFC4; --t-d:#DBC3A8; --tc-d:#534331; }
+/* APP 预留配色：顶栏/底栏/强调色与安卓原生对齐，强调色固定为 #5D4FE8 */
+[data-color="app"]{
+  --p-l:#5D4FE8; --op-l:#FFF; --pc-l:hsl(245,85%,91%); --opc-l:hsl(245,77%,14%);
+  --p-d:hsl(245,83%,80%); --op-d:hsl(245,77%,16%); --pc-d:hsl(245,77%,30%); --opc-d:hsl(245,77%,90%);
+  --t-l:hsl(245,31%,42%); --ot-l:#FFF; --tc-l:hsl(245,31%,91%); --otc-l:hsl(245,31%,14%);
+  --t-d:hsl(245,31%,80%); --ot-d:hsl(245,31%,16%); --tc-d:hsl(245,31%,30%); --otc-d:hsl(245,31%,90%);
+}
+body[data-color="app"][data-theme="light"]{ --page:#F9F6FC; --sc-low:#EDEBF4; }
+body[data-color="app"][data-theme="dark"]{ --page:#141126; --sc-low:#211D33; }
 
 [data-theme="light"]{
   --primary:var(--p-l); --on-primary:var(--op-l); --primary-container:var(--pc-l); --on-primary-container:var(--opc-l);
@@ -208,7 +217,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 /* ---------- MD3 Dialog / Sheet ---------- */
 #overlay{position:fixed;inset:0;z-index:190;display:none;align-items:center;justify-content:center;padding:16px}
 #overlay.open{display:flex}
-.scrim{position:absolute;inset:0;background:var(--scrim);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadeIn .2s ease both}
+.scrim{position:absolute;inset:0;background:var(--scrim);animation:fadeIn .2s ease both}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .md-dialog:focus{outline:none}
 .md-dialog{
@@ -533,7 +542,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tp-mode-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:var(--sh-full);background:var(--secondary-container);color:var(--on-secondary-container);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
 .tp-mode-btn .icon{width:18px;height:18px}
 .tp-kbd .time-inputs{margin-top:2px}
-.group-label{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--primary);text-transform:uppercase;margin:18px 2px 8px}
+.group-label{font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--on-surface-variant);text-transform:uppercase;margin:18px 2px 8px}
 .divider{height:1px;background:var(--outline-variant);margin:18px 0}
 
 /* ---------- Stopwatch / Timer dials ---------- */
@@ -1115,6 +1124,30 @@ function mdPalette(hex) {
   };
 }
 const CUSTOM_CSS_VARS = ["p-l","op-l","pc-l","opc-l","p-d","op-d","pc-d","opc-d","t-l","ot-l","tc-l","otc-l","t-d","ot-d","tc-d","otc-d"];
+// 把任意 CSS 颜色变量解析成 HEX（借浏览器把 var() 求值成 rgb，兼容 HEX/HSL/自定义色）
+function cssVarHex(name) {
+  const el = document.createElement("span");
+  el.style.cssText = "position:absolute;left:-9999px;top:0;color:var(" + name + ")";
+  document.body.appendChild(el);
+  const c = getComputedStyle(el).color || "";
+  el.remove();
+  const m = /(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(c);
+  if (!m) return "#FFFFFF";
+  return "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+// 每次主题/配色变化，把当前顶栏、底栏、强调色与明暗模式告诉安卓原生层；非 APP 环境静默跳过
+function notifyAppTheme() {
+  try {
+    const bridge = window.NativeBridge;
+    if (!bridge || typeof bridge.setThemeColors !== "function") return;
+    bridge.setThemeColors(
+      cssVarHex("--page"),      // 顶栏 HEX
+      cssVarHex("--sc-low"),    // 底栏 HEX
+      cssVarHex("--primary"),   // 强调色 HEX
+      resolvedTheme() === "dark" // 是否深色
+    );
+  } catch (e) { }
+}
 function applyTheme() {
   const t = resolvedTheme();
   document.body.dataset.theme = t;
@@ -1130,6 +1163,7 @@ function applyTheme() {
   if (meta) meta.content = t === "dark" ? "#141218" : "#FDFBFF";
   const btn = $("#btn-theme use");
   if (btn) btn.setAttribute("href", t === "dark" ? "#i-sun" : "#i-moon");
+  notifyAppTheme();
 }
 mq.addEventListener?.("change", () => { if (S.settings.theme === "system") applyTheme(); });
 applyTheme();
@@ -1503,13 +1537,42 @@ function initials(n) {
   return /^[\u4e00-\u9fa5]/.test(c) ? c.slice(0, 2) : (c.slice(0, 1).toUpperCase() || "·");
 }
 const FMT = {};
+/* 时区偏移：用一次 Intl 格式化反推出目标时区在该时刻的 UTC 偏移（分钟）。
+   结果按「时刻取整到分钟 + 时区」缓存，同一分钟内复用，避免反复调用昂贵的 Intl。 */
+const _tzOff = {};
+function tzOffsetMin(d, tz) {
+  const key = tz + "|" + Math.floor(d.getTime() / 60000);
+  const hit = _tzOff[key]; if (hit !== undefined) return hit;
+  try {
+    let f = FMT[tz];
+    if (!f) f = FMT[tz] = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const p = {}; f.formatToParts(d).forEach(x => p[x.type] = x.value);
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+    const off = Math.round((asUTC - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+    const keys = Object.keys(_tzOff);
+    if (keys.length > 600) keys.forEach(k => delete _tzOff[k]);
+    _tzOff[key] = off; return off;
+  } catch (e) { return -d.getTimezoneOffset(); }
+}
+/* 用算术得到目标时区各字段（替代 formatToParts，快一个数量级）。
+   同一秒同一时区的结果再缓存一层，供同秒内多次调用复用。 */
+const _zonedCache = {};
+let _zonedCacheN = 0;
+const WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function zoned(d, tz) {
-  let f = FMT[tz];
-  if (!f) { f = FMT[tz] = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short" }); }
-  const p = {};
-  try { f.formatToParts(d).forEach(x => p[x.type] = x.value); }
-  catch (e) { return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), mi: d.getMinutes(), s: d.getSeconds(), wd: "Mon" }; }
-  return { y: +p.year, m: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, s: +p.second, wd: p.weekday };
+  const sec = Math.floor(d.getTime() / 1000);
+  const key = tz + "|" + sec;
+  const hit = _zonedCache[key]; if (hit) return hit;
+  const off = tzOffsetMin(d, tz);
+  const t = new Date(d.getTime() + off * 60000);
+  const r = {
+    y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(),
+    h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds(),
+    wd: WD_EN[t.getUTCDay()]
+  };
+  // 缓存上限：世界时钟最多几十个时区、每秒一轮，超 600 条即整体清空，防止长时间运行内存增长
+  if (_zonedCacheN > 600) { for (const k in _zonedCache) delete _zonedCache[k]; _zonedCacheN = 0; }
+  _zonedCache[key] = r; _zonedCacheN++; return r;
 }
 const WD = { Sun: "星期日", Mon: "星期一", Tue: "星期二", Wed: "星期三", Thu: "星期四", Fri: "星期五", Sat: "星期六" };
 function offsetMin(tz, d) {
@@ -1525,8 +1588,8 @@ function diffText(mins) {
   const t = h ? `${h}${m ? ":" + pad(m) : ""} 小时` : `${m} 分钟`;
   return `${sign}${t}`;
 }
-function dayDiff(tz, d) {
-  const z = zoned(d, tz);
+function dayDiff(tz, d, z) {
+  z = z || zoned(d, tz);
   const a = Date.UTC(z.y, z.m - 1, z.d), b = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   return Math.round((a - b) / 86400000);
 }
@@ -1617,7 +1680,8 @@ function switchView(id, opts = {}) {
 /* ============================================================
    6. World clock
    ============================================================ */
-function localTZ() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai"; } catch (e) { return "Asia/Shanghai"; } }
+let _localTZ = null;
+function localTZ() { if (_localTZ) return _localTZ; try { return (_localTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai"); } catch (e) { return (_localTZ = "Asia/Shanghai"); } }
 function fmtUTC(d) {
   const o = -d.getTimezoneOffset(), s = o >= 0 ? "+" : "-", a = Math.abs(o);
   return `${s}${Math.floor(a / 60)}${a % 60 ? ":" + pad(a % 60) : ""}`;
@@ -1687,23 +1751,28 @@ function updateWorldTimes(d = new Date()) {
   const lc = S.localClock, ht = $("#hero-time");
   if (ht) {
     const z = zoned(d, localTZ());
-    ht.innerHTML = heroTimeHTML(z, S.settings.use24h, lc.showSeconds && S.settings.showSeconds);
+    const hHtml = heroTimeHTML(z, S.settings.use24h, lc.showSeconds && S.settings.showSeconds);
+    if (ht.innerHTML !== hHtml) ht.innerHTML = hHtml;
     const st = heroStaticStyle(lc);
-    ht.style.setProperty("--hero-color", st.color); ht.style.fontSize = st.size; ht.style.fontWeight = lc.weight || 250;
-    const cap = $("#hero-caption"); if (cap) cap.innerHTML = heroCaption(d);
+    if (ht.style.getPropertyValue("--hero-color") !== st.color) ht.style.setProperty("--hero-color", st.color);
+    if (ht.style.fontSize !== st.size) ht.style.fontSize = st.size;
+    if (ht.style.fontWeight !== String(lc.weight || 250)) ht.style.fontWeight = lc.weight || 250;
+    const cap = $("#hero-caption"); if (cap) { const cHtml = heroCaption(d); if (cap.innerHTML !== cHtml) cap.innerHTML = cHtml; }
   }
   $$(".city-row", $("#city-grid")).forEach(row => {
     const c = S.clocks.find(x => x.id === row.dataset.id); if (!c) return;
     const z = zoned(d, c.tz), t = hm(z, S.settings.use24h);
     const el = $(".cr-time", row);
     if (el) {
-      el.innerHTML = `${t.main}${t.ap ? `<span class="ap">${t.ap}</span>` : ""}`;
-      el.style.color = colorVal(c.color);
-      el.style.fontSize = Math.round(clamp(c.scale || 1, .7, 1.8) * 38) + "px";
-      el.style.fontWeight = c.weight || 300;
+      const tHtml = `${t.main}${t.ap ? `<span class="ap">${t.ap}</span>` : ""}`;
+      if (el.innerHTML !== tHtml) el.innerHTML = tHtml;
+      const color = colorVal(c.color), size = Math.round(clamp(c.scale || 1, .7, 1.8) * 38) + "px", weight = String(c.weight || 300);
+      if (el.style.color !== color) el.style.color = color;
+      if (el.style.fontSize !== size) el.style.fontSize = size;
+      if (el.style.fontWeight !== weight) el.style.fontWeight = weight;
     }
     const tag = $(".cr-tag", row);
-    if (tag) { const dd = dayDiff(c.tz, d); tag.textContent = dayTag(dd); tag.classList.toggle("accent", dd !== 0); }
+    if (tag) { const dd = dayDiff(c.tz, d, z); tag.textContent = dayTag(dd); tag.classList.toggle("accent", dd !== 0); }
   });
 }
 function bindLongPress() {
@@ -1833,33 +1902,47 @@ function cnWeatherIcon(text) {
   if (/晴/.test(s)) return "sun";
   return "cloud-sun";
 }
+/* 纯样式更新：滑块拖动只走这里，不重算农历/节气、不重建 DOM，避免掉帧 */
+function applyFcStyle() {
+  const el = $("#fc-time"); if (!el) return;
+  const color = colorVal(S.localClock.color), weight = String(S.localClock.weight || 250);
+  const size = `calc(clamp(72px,min(23vw,26vh),280px) * ${S.settings.fcScale || 1})`;
+  if (el.style.color !== color) el.style.color = color;
+  if (el.style.fontWeight !== weight) el.style.fontWeight = weight;
+  if (el.style.fontSize !== size) el.style.fontSize = size;
+}
+/* 内容缓存：时间/日期/农历每秒轮询，内容没变就不碰 DOM；农历按「日期+模式」缓存 */
+const _fcCache = { time: "", date: "", extra: "", extraKey: "" };
 function updateFullClock(d = new Date()) {
   if (!FC.open) return;
   const lc = S.localClock, z = zoned(d, localTZ()), t = hm(z, S.settings.use24h), p = t.main.split(":");
   const showS = lc.showSeconds && S.settings.showSeconds;
   const el = $("#fc-time");
   if (el) {
-    el.innerHTML = `<span>${p[0]}</span><span class="sep">:</span><span>${p[1]}</span>${showS ? `<span class="ss">:${pad(z.s)}</span>` : ""}${t.ap ? `<span class="ap">${t.ap}</span>` : ""}`;
-    el.style.color = colorVal(lc.color);
-    el.style.fontWeight = lc.weight || 250;
-    el.style.fontSize = `calc(clamp(72px,min(23vw,26vh),280px) * ${S.settings.fcScale || 1})`;
+    const html = `<span>${p[0]}</span><span class="sep">:</span><span>${p[1]}</span>${showS ? `<span class="ss">:${pad(z.s)}</span>` : ""}${t.ap ? `<span class="ap">${t.ap}</span>` : ""}`;
+    if (_fcCache.time !== html) { el.innerHTML = html; _fcCache.time = html; }
+    applyFcStyle();
   }
   const wd = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][d.getDay()];
   const dt = $("#fc-date");
-  if (dt) dt.innerHTML = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 <span class="fc-week">${wd}</span>`;
+  if (dt) {
+    const dh = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 <span class="fc-week">${wd}</span>`;
+    if (_fcCache.date !== dh) { dt.innerHTML = dh; _fcCache.date = dh; }
+  }
   // 农历 / 节气（auto：节气优先，否则农历；lunar/term/off 由点击设置切换）
   const ex = $("#fc-extra");
   if (ex) {
     const mode = S.settings.dateExtra || "auto";
-    const term = todaySolarTerm(d), lu = solarToLunar(d);
-    let html = "", label = "点击切换农历 / 节气显示";
-    if (mode === "off") { ex.style.display = "none"; }
-    else {
-      ex.style.display = "";
+    const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|${mode}`;
+    if (_fcCache.extraKey !== key) {
+      const term = todaySolarTerm(d), lu = solarToLunar(d);
+      let html = "";
       if (mode === "lunar") html = lu ? lu.text : "";
       else if (mode === "term") html = term ? `<span class="fc-week">${term}</span>` : (lu ? lu.text : "");
-      else html = term ? `<span class="fc-week">${term}</span>` : (lu ? lu.text : "");
-      ex.innerHTML = html;
+      else if (mode !== "off") html = term ? `<span class="fc-week">${term}</span>` : (lu ? lu.text : "");
+      ex.style.display = mode === "off" ? "none" : "";
+      if (ex.innerHTML !== html) ex.innerHTML = html;
+      _fcCache.extra = html; _fcCache.extraKey = key;
     }
   }
 }
@@ -2273,8 +2356,8 @@ function fullClockSettings() {
     actions: [{ label: "完成", type: "btn-filled", onClick: () => { save(); updateFullClock(); } }],
     onOpen: (dlg) => {
       const scale = $("#fcs-scale", dlg), weight = $("#fcs-weight", dlg);
-      scale.addEventListener("input", () => { sc = +scale.value / 100; $("#fcs-sc", dlg).textContent = scale.value + "%"; S.settings.fcScale = sc; updateFullClock(); });
-      weight.addEventListener("input", () => { wt = +weight.value; $("#fcs-wt", dlg).textContent = String(wt); S.localClock.weight = wt; updateFullClock(); });
+      scale.addEventListener("input", () => { sc = +scale.value / 100; $("#fcs-sc", dlg).textContent = scale.value + "%"; S.settings.fcScale = sc; applyFcStyle(); });
+      weight.addEventListener("input", () => { wt = +weight.value; $("#fcs-wt", dlg).textContent = String(wt); S.localClock.weight = wt; applyFcStyle(); });
       $$("[data-al]", dlg).forEach(b => b.addEventListener("click", () => {
         al = b.dataset.al; S.settings.fcAlign = al;
         $$("[data-al]", dlg).forEach(x => x.classList.toggle("on", x === b));
@@ -2966,7 +3049,8 @@ function tmResumeCheck() {
 const THEME_COLORS = [
   { id: "indigo", n: "靛蓝", c: "#415F91" }, { id: "violet", n: "紫罗兰", c: "#6750A4" },
   { id: "teal", n: "青绿", c: "#006A6A" }, { id: "rose", n: "玫瑰", c: "#9C4146" },
-  { id: "green", n: "松绿", c: "#3E6837" }, { id: "orange", n: "琥珀", c: "#8A5000" }
+  { id: "green", n: "松绿", c: "#3E6837" }, { id: "orange", n: "琥珀", c: "#8A5000" },
+  { id: "app", n: "APP预留", c: "#5D4FE8" }
 ];
 function settingsDialog() {
   const st = S.settings;
@@ -3131,7 +3215,9 @@ function loop() {
     if (FC.open) updateFullClock(d);
     checkAlarms(d);
   }
-  setTimeout(loop, 200);
+  // 对齐到下一秒边界再唤醒，避免每 200ms 空转（省 80% 唤醒，页面隐藏时进一步降到 1 秒）
+  const delay = document.hidden ? 1000 : Math.max(40, 1000 - (Date.now() % 1000) + 8);
+  setTimeout(loop, delay);
 }
 /* ============================================================
    X. 文件传输（第五个 tab）
@@ -3160,9 +3246,13 @@ function cloudReady() { return IS_CLOUD || TF.cloudLinked; }
 function tfNorm(v) {
   let s = String(v || "").trim();
   if (!s) return "";
+  // file:// / null / 其它协议不是局域网地址，不能拼 http://（否则变成 http://file:）
+  if (/^file:\/\//i.test(s) || /^null$/i.test(s) || (/^[a-z][a-z0-9+.-]*:/i.test(s) && !/^https?:\/\//i.test(s))) return "";
   if (!/^https?:\/\//i.test(s)) s = "http://" + s;
   return s.replace(/\/+$/, "");
 }
+/** 本机是否处于 file:// 本地打开：这种页面没有 HTTP 服务，不能当接收端 */
+function tfIsFile() { return location.protocol === "file:"; }
 function tfJSON(url, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 4000);
   return fetch(url, { signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
@@ -3200,14 +3290,19 @@ async function tfLanIP() {
     return ip;
   } catch (e) { return null; }
 }
-/** 亮出本机接收地址：优先本地服务的 /api/info，其次 WebRTC，最后当前地址 */
+/** 亮出本机接收地址：优先本地服务的 /api/info，其次 WebRTC；file:// 下绝不用 location.origin */
 async function tfDetectMyAddr() {
-  try {
-    const j = await tfJSON(location.origin + "/api/info", 1500);
-    if (j && j.addr) return { addr: j.addr, service: true };
-  } catch (e) { }
+  // file:// 页面没有同源 HTTP 服务，跳过 /api/info 探测
+  if (!tfIsFile()) {
+    try {
+      const j = await tfJSON(location.origin + "/api/info", 1500);
+      if (j && j.addr) return { addr: j.addr, service: true };
+    } catch (e) { }
+  }
   const ip = await tfLanIP();
   if (ip) return { addr: "http://" + ip + ":" + TF_PORT, service: false };
+  // 本地双击打开、又拿不到局域网 IP：给不出能接收的地址
+  if (tfIsFile()) return { addr: "", service: false, file: true };
   return { addr: location.origin, service: false };
 }
 
@@ -3775,6 +3870,7 @@ function initTransfer() {
   $("#tf-search").addEventListener("click", tfStartSearch);
   $("#tf-copy").addEventListener("click", async () => {
     const text = TF.recvMode === "cloud" ? TF.recvCode : TF.myAddr;
+    if (!text) { snackbar("当前没有可复制的接收地址，请用接收码或本机服务打开", { icon: "info" }); return; }
     try { await navigator.clipboard.writeText(text); snackbar((TF.recvMode === "cloud" ? "接收码已复制" : "地址已复制"), { icon: "copy" }); }
     catch (e) { snackbar("复制失败，请长按手动复制", { icon: "info" }); }
   });
@@ -3784,13 +3880,23 @@ function initTransfer() {
   tfDetectMyAddr().then(r => {
     TF.myAddr = r.addr; TF.hasService = r.service;
     if (TF.recvMode === "cloud") return; // 接收码模式已在等待，别覆盖
+    const tip = $("#tf-qr-tip"), qr = $("#tf-qr");
+    if (!r.addr) {
+      // 本地双击打开且拿不到局域网 IP：本机没有接收服务，别显示 file:// 这种假地址
+      $("#tf-myaddr-k").textContent = "本机接收地址";
+      $("#tf-myaddr").textContent = "当前是本地文件，未开启";
+      if (qr) qr.style.visibility = "hidden";
+      $("#tf-wait-state").textContent = "未开始等待";
+      if (tip) tip.textContent = "直接双击打开的是本地文件，本机没有接收服务，暂时收不了文件。想让这台电脑接收：用「接收码」走云端中转（点右上角云朵图标），或运行随附的 receiver.js 后改用 http://本机IP:8787 打开本页。";
+      return;
+    }
     $("#tf-myaddr-k").textContent = "本机接收地址";
     $("#tf-myaddr").textContent = r.addr;
+    if (qr) qr.style.visibility = "visible";
     tfQR(r.addr);
     if (r.service) tfSetWaiting(true, "等待接收中 · 本机服务已就绪");
     else {
       $("#tf-wait-state").textContent = "未开始等待";
-      const tip = $("#tf-qr-tip");
       if (tip) tip.textContent = "当前页面没有接收服务。用「接收码」走云端中转，或运行 receiver.js 后用 http://IP:8787 打开来直连。";
     }
   });
