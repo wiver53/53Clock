@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FDFBFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -54,6 +54,8 @@
   --scrim:rgba(0,0,0,.62); --shadow-c: rgba(0,0,0,.5); --page:#111016;
 }
 *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* 禁止移动浏览器因"文字太小"自动放大页面（这是窄屏元素被撑出屏幕的主因） */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:100%;margin:0}
 body{
   font-family:var(--font); background:var(--page); color:var(--on-surface);
@@ -70,7 +72,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 ::selection{background:var(--primary-container);color:var(--on-primary-container)}
 
 /* ---------- App shell ---------- */
-.app{display:flex;height:100dvh;width:100%;overflow:hidden}
+.app{display:flex;height:100vh;height:100dvh;width:100%;max-width:100vw;overflow:hidden}
 .nav-rail{
   display:none;flex-direction:column;align-items:center;width:88px;flex:none;
   padding:12px 8px;background:var(--sc-low);border-right:1px solid var(--outline-variant);
@@ -86,26 +88,64 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .rail-item.active .nav-icon{background:var(--secondary-container);color:var(--on-secondary-container)}
 
 .nav-bar{
-  position:fixed;left:0;right:0;bottom:0;z-index:130;display:flex;height:72px;
+  position:fixed;left:0;right:0;bottom:0;z-index:130;display:flex;
+  height:clamp(58px,9vh,72px);max-width:100vw;
   padding-bottom:env(safe-area-inset-bottom);background:var(--sc-low);border-top:1px solid var(--outline-variant);
 }
 .nav-bar::before{content:"";position:absolute;inset:0;background:var(--primary);opacity:.05;pointer-events:none}
-.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--on-surface-variant);position:relative;padding-top:8px}
-.nav-item .nav-icon{width:64px;height:32px;border-radius:var(--sh-full);display:grid;place-items:center;transition:background .2s var(--e-std),color .2s var(--e-std)}
-.nav-item .nav-label{font-size:12px;font-weight:500}
+.nav-item{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--on-surface-variant);position:relative;padding-top:6px}
+.nav-item .nav-icon{width:min(64px,100%);height:clamp(26px,4.4vh,32px);border-radius:var(--sh-full);display:grid;place-items:center;transition:background .2s var(--e-std),color .2s var(--e-std)}
+.nav-item .nav-icon .icon{width:clamp(20px,3.4vh,24px);height:clamp(20px,3.4vh,24px)}
+.nav-item .nav-label{font-size:clamp(10px,1.6vh,12px);font-weight:500;white-space:nowrap}
 .nav-item.active{color:var(--on-surface)}
 .nav-item.active .nav-icon{background:var(--secondary-container);color:var(--on-secondary-container)}
 
-.content{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.content{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .top-bar{
-  height:60px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:0 20px;background:var(--page);z-index:10;
+  height:clamp(48px,7.5vh,60px);flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 clamp(14px,4vw,20px);background:var(--page);z-index:10;
 }
 .top-bar .tb-left{min-width:0}
 .tb-title{margin:0;font-size:17px;line-height:24px;font-weight:500;letter-spacing:0;color:var(--on-surface-variant);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top-actions{display:flex;gap:4px;flex:none}
-.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
-.main{max-width:1040px;margin:0 auto;padding:8px 20px 160px}
+/* 顶栏「切换到云端」入口（仅本地/APP 打开时显示）：只留图标 */
+#btn-cloud-link{display:none}
+#btn-cloud-link.show{display:grid}
+#btn-cloud-link.linked{color:var(--on-secondary-container)}
+#btn-cloud-link.linked::before{content:"";position:absolute;inset:0;background:var(--secondary-container);opacity:.18;border-radius:inherit;z-index:-1}
+
+/* 切云端转场（对齐视频：底层旧页缩小淡出 + 上层新界面放大淡入，交叉淡化）
+   两层都只用 opacity / transform，走 GPU 合成，不触发重绘，所以丝滑不卡。
+   没有圆形遮罩、没有 clip-path、没有滑动分界线；进入与返回完全对称。 */
+.app{transition:opacity .5s var(--e-std),transform .5s var(--e-std);transform-origin:50% 45%}
+.app.cloud-out{opacity:.26;transform:scale(.88)}
+#cloud-reveal{position:fixed;inset:0;z-index:215;display:none;align-items:center;justify-content:center;overflow:hidden;
+  background:var(--page);color:var(--on-surface);
+  opacity:0;transform:scale(.88);transform-origin:50% 45%;will-change:opacity,transform}
+#cloud-reveal.show{display:flex}
+#cloud-reveal.grow{opacity:1;transform:scale(1);transition:opacity .5s var(--e-std),transform .5s var(--e-std)}
+#cloud-reveal.shrink{opacity:0;transform:scale(.88);transition:opacity .46s var(--e-std),transform .46s var(--e-std)}
+.cr-inner{width:min(92vw,420px);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:24px;opacity:0;transform:translateY(10px) scale(.98)}
+#cloud-reveal.grow .cr-inner{animation:crIn .46s var(--e-std) .1s forwards}
+@keyframes crIn{to{opacity:1;transform:none}}
+.cr-logo{width:76px;height:76px;border-radius:var(--sh-full);display:grid;place-items:center;background:var(--secondary-container);color:var(--on-secondary-container)}
+.cr-logo .icon{width:40px;height:40px}
+.cr-title{font-size:22px;font-weight:600;letter-spacing:.01em}
+.cr-msg{font-size:14px;line-height:1.6;color:var(--on-surface-variant);min-height:22px}
+.cr-spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--outline-variant);border-top-color:var(--primary);animation:crSpin .8s linear infinite}
+@keyframes crSpin{to{transform:rotate(360deg)}}
+.cr-field{width:100%;margin-top:2px;text-align:left}
+.cr-field label{display:block;font-size:12px;color:var(--on-surface-variant);margin:0 0 6px 2px}
+.cr-field input{width:100%;height:48px;box-sizing:border-box;padding:0 14px;border:1px solid var(--outline);border-radius:12px;background:var(--sc-high);color:var(--on-surface);font-size:15px;font-family:inherit}
+.cr-field input::placeholder{color:var(--on-surface-variant)}
+.cr-field input:focus{border-color:var(--primary);background:var(--sc-highest)}
+.cr-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.cr-btn{height:42px;padding:0 20px;border-radius:var(--sh-full);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:1px solid var(--outline);background:transparent;color:var(--on-surface)}
+.cr-btn.primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.cr-btn:active{transform:scale(.97)}
+.scroll-area{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
+.main{max-width:1040px;margin:0 auto;padding:8px clamp(14px,4vw,20px) clamp(120px,18vh,160px)}
 .view{display:none}
 .view.active{display:block}
 /* 切换无整页动画：只让底栏图标各自表演，做完回到定格态 */
@@ -228,8 +268,8 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 @keyframes fsIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 #overlay.fullscreen.closing .md-dialog{animation:fsOut .18s var(--e-acc) both}
 @keyframes fsOut{to{opacity:0;transform:translateY(12px)}}
-.fs-bar{display:flex;align-items:center;gap:6px;height:64px;padding:0 12px 0 8px;flex:none;border-bottom:1px solid var(--outline-variant)}
-.fs-bar .fs-title{font-size:20px;font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-bar{display:flex;align-items:center;gap:6px;height:clamp(52px,8vh,64px);padding:0 12px 0 8px;flex:none;border-bottom:1px solid var(--outline-variant)}
+.fs-bar .fs-title{font-size:clamp(16px,2.6vh,20px);font-weight:500;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #overlay.fullscreen .dlg-body{margin:0;padding:18px clamp(18px,7vw,140px) 30px;max-width:none}
 #overlay.fullscreen .dlg-actions{padding:14px clamp(18px,7vw,140px) calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--outline-variant)}
 @media(max-width:480px){#overlay.fullscreen .dlg-body{padding:16px 18px 26px}#overlay.fullscreen .dlg-actions{padding:12px 18px calc(16px + env(safe-area-inset-bottom))}}
@@ -471,7 +511,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .ti-colon{font-size:46px;font-weight:300;color:var(--on-surface-variant);margin-top:-20px}
 
 /* ---------- Custom time wheel picker ---------- */
-.tp{--tp-ih:clamp(40px,6.6vh,54px);--tp-cw:clamp(72px,20vw,96px);--tp-cs:16px;position:relative;margin:2px 0 8px}
+.tp{--tp-ih:clamp(34px,5.6vh,52px);--tp-cw:clamp(60px,17vw,92px);--tp-cs:clamp(12px,3vw,16px);position:relative;margin:2px 0 8px}
 .tp-proxy{position:absolute;top:0;left:0;width:1px;height:var(--tp-ih);visibility:hidden;pointer-events:none}
 .tp-hds,.tp-cols{display:flex;align-items:center;justify-content:center;gap:4px}
 .tp-cols{height:100%}
@@ -487,7 +527,7 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tp-list{position:absolute;left:0;right:0;top:0;will-change:transform;transition:transform .18s var(--e-std)}
 .tp-list.drag{transition:none}
 .tp-spacer{height:calc(var(--tp-ih)*2)}
-.tp-item{height:var(--tp-ih);display:flex;align-items:center;justify-content:center;font-size:clamp(20px,3.2vh,26px);font-weight:400;font-variant-numeric:tabular-nums;color:var(--on-surface-variant);opacity:.42;transition:opacity .16s,transform .16s,color .16s}
+.tp-item{height:var(--tp-ih);display:flex;align-items:center;justify-content:center;font-size:clamp(18px,min(3vh,5vw),26px);font-weight:400;font-variant-numeric:tabular-nums;color:var(--on-surface-variant);opacity:.42;transition:opacity .16s,transform .16s,color .16s}
 .tp-item.on{opacity:1;transform:scale(1.06);color:var(--on-primary-container);font-weight:600}
 .tp-foot{display:flex;justify-content:flex-end;margin-top:8px;padding-right:2px}
 .tp-mode-btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border:0;border-radius:var(--sh-full);background:var(--secondary-container);color:var(--on-secondary-container);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
@@ -588,6 +628,22 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
   .ctrl-row{gap:16px}
   .fab-large{width:72px;height:72px}
 }
+/* 窄屏 + 矮屏兜底：任何尺寸元素都不得把页面撑出视口 */
+@media(max-width:480px){
+  .tf-wrap,.tf-card,.md-dialog{max-width:100%}
+  .tf-file-row{flex-wrap:wrap;row-gap:8px}
+  .tf-file-row .n{flex:1 1 100px}
+  .tf-file-row .tf-badges{flex:1 1 100%;justify-content:flex-start}
+  .dlg-headline{font-size:clamp(20px,5vw,24px);line-height:1.25}
+  .chip-row,.chip{flex-wrap:wrap}
+}
+@media(max-height:680px){
+  .tp{--tp-ih:clamp(30px,5vh,42px)}
+  .dlg-icon.hero{width:56px;height:56px;margin-bottom:10px}
+  .dlg-icon.hero .icon{width:30px;height:30px}
+  .world-hero{padding-top:10px;padding-bottom:14px}
+  .hero-time{font-size:clamp(56px,12vh,110px)}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
 }
@@ -620,9 +676,10 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tf-prog-t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tf-bar{height:6px;border-radius:6px;background:var(--sc-highest);overflow:hidden}
 .tf-bar>div{height:100%;width:0;background:var(--primary);transition:width .2s var(--e-std)}
-.tf-ways{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tf-way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:76px;border-radius:var(--sh-md);background:var(--sc-high);color:var(--on-surface);font-size:12px;font-weight:500;position:relative;overflow:hidden}
-.tf-way .icon{width:24px;height:24px}
+.tf-ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tf-way{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:clamp(64px,10vh,76px);border-radius:var(--sh-md);background:var(--sc-high);color:var(--on-surface);font-size:clamp(11px,1.8vh,12px);font-weight:500;position:relative;overflow:hidden;min-width:0}
+.tf-way .icon{width:clamp(20px,3.4vh,24px);height:clamp(20px,3.4vh,24px)}
+.tf-way span{white-space:nowrap}
 .tf-way.on{background:var(--secondary-container);color:var(--on-secondary-container)}
 .tf-way:disabled{opacity:.45;cursor:default}
 .tf-panel{margin-top:12px;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--sh-md);background:var(--sc-lowest)}
@@ -635,9 +692,9 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tf-myaddr{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
 .tf-myaddr-k{font-size:12px;color:var(--on-surface-variant)}
 .tf-myaddr-v{font-size:15px;font-weight:600;background:var(--sc-high);padding:6px 12px;border-radius:var(--sh-sm);word-break:break-all}
-.tf-qr-box{display:flex;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
-#tf-qr{background:#fff;border-radius:var(--sh-sm);image-rendering:pixelated;flex:none}
-.tf-qr-tip{font-size:12px;color:var(--on-surface-variant);line-height:1.55;flex:1;min-width:150px}
+.tf-qr-box{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+#tf-qr{background:#fff;border-radius:var(--sh-sm);image-rendering:pixelated;flex:none;width:min(150px,32vw)!important;height:min(150px,32vw)!important}
+.tf-qr-tip{font-size:12px;color:var(--on-surface-variant);line-height:1.55;flex:1 1 160px;min-width:0}
 .tf-recv-list{margin-top:10px}
 .tf-file-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:1px solid var(--outline-variant);font-size:13px}
 .tf-file-row .icon{width:18px;height:18px;color:var(--primary)}
@@ -756,6 +813,7 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
         <h1 class="tb-title" id="page-title">世界时钟</h1>
       </div>
       <div class="top-actions">
+        <button class="icon-btn ripple state" id="btn-cloud-link" aria-label="切换到云端" title="本地版：切换到云端中转"><svg class="icon"><use href="#i-cloud-up"></use></svg></button>
         <button class="icon-btn ripple state" id="btn-theme" aria-label="切换深浅外观" title="切换深浅外观"><svg class="icon"><use href="#i-moon"></use></svg></button>
         <button class="icon-btn ripple state" id="btn-settings" aria-label="设置" title="设置"><svg class="icon"><use href="#i-settings"></use></svg></button>
       </div>
@@ -930,6 +988,24 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
 <button class="fab ripple" id="fab" aria-label="添加"><svg class="icon" id="fab-icon"><use href="#i-add"></use></svg></button>
 
 <div id="overlay" role="presentation"></div>
+
+<!-- 切到云端：底层缩小淡出、云端界面放大淡入；连上或返回才对称收起 -->
+<div id="cloud-reveal" role="dialog" aria-modal="true" aria-label="连接云端">
+  <div class="cr-inner">
+    <div class="cr-logo"><svg class="icon"><use href="#i-cloud-up"></use></svg></div>
+    <div class="cr-title" id="cr-title">正在连接云端</div>
+    <div class="cr-spin" id="cr-spin"></div>
+    <div class="cr-msg" id="cr-msg">正在验证中转服务…</div>
+    <div class="cr-field hidden" id="cr-field">
+      <label for="cr-base">云端中转地址（你部署的 CDF 域名）</label>
+      <input id="cr-base" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://53clock.pages.dev">
+    </div>
+    <div class="cr-btns">
+      <button class="cr-btn" id="cr-back">返回本地</button>
+      <button class="cr-btn primary hidden" id="cr-retry">重试连接</button>
+    </div>
+  </div>
+</div>
 
 <!-- 全屏到时界面：中间超时秒数（负数），底部左右两个按钮 -->
 <div id="ring-screen" role="alertdialog" aria-modal="true" aria-label="时间到">
@@ -1510,6 +1586,7 @@ function commitView(id) {
   if (id === "world") renderWorld();
   if (id === "alarm") renderAlarms();
   if (id === "transfer") initTransfer();
+  tfSyncCloudBtn();
 }
 
 /** 让底栏目标图标表演：闹钟摇两下耳朵，其余转一圈；结束自动移除 class 回到定格态 */
@@ -3002,6 +3079,11 @@ function bindGlobal() {
     ac();
   });
   $("#btn-settings").addEventListener("click", () => { ac(); settingsDialog(); });
+  // 本地版：切云端入口 + 缩放交叉淡化转场
+  $("#btn-cloud-link").addEventListener("click", () => { ac(); tfLinkCloud(); });
+  $("#cr-retry").addEventListener("click", () => { ac(); tfRetryCloud(); });
+  $("#cr-back").addEventListener("click", () => { ac(); tfBackLocal(); });
+  $("#cr-base").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); tfRetryCloud(); } });
   $("#fc-close").addEventListener("click", () => { closeFullClock(); if (document.fullscreenElement) toggleNativeFullscreen(); ac(); });
   $("#fc-orient").addEventListener("click", toggleFullClockOrient);
   $("#fc-weather-btn").addEventListener("click", () => { ac(); weatherDialog(); });
@@ -3061,12 +3143,19 @@ function loop() {
 const TF_PORT = 8787;                 // 轻量接收服务默认端口
 const TF_CHUNK = 512 * 1024;          // 分片 512KB，避免一口气塞大文件
 const IS_CLOUD = /\.pages\.dev$/i.test(location.hostname);
+const IS_LOCAL = !IS_CLOUD;              // 本地 APP / file:// / localhost / GitHub 版，都算「本地打开」
+const CLOUD_DEFAULT = "https://53clock.pages.dev";   // 默认云端中转域名（连通失败时可改）
 const TF = {
   files: [], mode: "lan", recvMode: "lan", busy: false, waiting: false, inited: false,
   myAddr: "", code: "", recvCode: "", stream: null, scanTimer: null, pollTimer: null,
   scanBusy: false, seen: new Set(), rows: new Map(), searchAbort: null,
-  devId: ""   // 本机设备标识：同一码下区分「哪台设备下载过」
+  devId: "",   // 本机设备标识：同一码下区分「哪台设备下载过」
+  cloudLinked: false,   // 本地版：是否已成功连上云端中转
+  cloudBase: "",        // 记忆的云端域名（localStorage）
+  cloudBusy: false      // 正在连接中，防重复触发
 };
+/** 云端能力是否就绪：本身就在 pages.dev，或本地版已成功连上远程中转 */
+function cloudReady() { return IS_CLOUD || TF.cloudLinked; }
 
 function tfNorm(v) {
   let s = String(v || "").trim();
@@ -3136,19 +3225,27 @@ function tfQR(text) {
     ctx.fillStyle = "#1D1B20";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
       if (qr.isDark(r, c)) ctx.fillRect((c + pad) * cell, (r + pad) * cell, cell, cell);
-    const px = Math.min(150, size) + "px";
+    const maxPx = Math.min(150, Math.max(96, (cv.parentElement && cv.parentElement.clientWidth || 360) * 0.34));
+    const px = Math.min(maxPx, size) + "px";
     cv.style.width = px; cv.style.height = px;
   } catch (e) { }
 }
 
+/** 中转根地址：云端版用同源相对路径；本地版用连上的远程域名（后端已开 CORS，可跨域） */
+function tfRelayRoot() {
+  if (IS_CLOUD) return "/api/relay";
+  let b = String(TF.cloudBase || CLOUD_DEFAULT).trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(b)) b = "https://" + b;   // 没写协议时默认 https
+  return b + "/api/relay";
+}
 /** 当前发送 base（局域网：对方地址 /api；云端：中转 /api/relay/<码>） */
 function tfBase() {
-  if (TF.mode === "cloud") return "/api/relay/" + encodeURIComponent(TF.code || ($("#tf-target").value || "").trim());
+  if (TF.mode === "cloud") return tfRelayRoot() + "/" + encodeURIComponent(TF.code || ($("#tf-target").value || "").trim());
   return tfNorm($("#tf-target").value) + "/api";
 }
 /** 当前接收轮询 base（局域网：本机服务 /api；云端：接收方填的码） */
 function tfRecvBase() {
-  if (TF.recvMode === "cloud") return "/api/relay/" + encodeURIComponent(TF.recvCode || "PUBLIC");
+  if (TF.recvMode === "cloud") return tfRelayRoot() + "/" + encodeURIComponent(TF.recvCode || "PUBLIC");
   return tfNorm(TF.myAddr) + "/api";
 }
 
@@ -3173,7 +3270,7 @@ async function tfSendTo(base, file, onProgress) {
 async function tfSend() {
   if (TF.busy) return;
   if (!TF.files.length) { snackbar("先选一个文件", { icon: "info" }); return; }
-  if (TF.mode === "cloud" && !IS_CLOUD) { snackbar("云端中转请访问 53clock.pages.dev", { icon: "info" }); return; }
+  if (TF.mode === "cloud" && !cloudReady()) { snackbar("先用右上角「切云端」连上中转", { icon: "info" }); return; }
   if (TF.mode === "cloud") {
     const c = ($("#tf-target").value || "").trim().toUpperCase();
     TF.code = c || tfCode();
@@ -3223,8 +3320,8 @@ async function tfShowStats() {
 async function tfLoadStats() {
   const panel = $("#tf-stats-panel");
   panel.innerHTML = `<div class="tf-panel-t">读取接收情况…</div>`;
-  if (TF.mode === "cloud" && !IS_CLOUD) {
-    panel.innerHTML = `<div class="tf-panel-t">云端接收情况请在 53clock.pages.dev 查看。</div>`;
+  if (TF.mode === "cloud" && !cloudReady()) {
+    panel.innerHTML = `<div class="tf-panel-t">先点右上角「切云端」连上中转，才能查看接收情况。</div>`;
     return;
   }
   if (TF.mode === "lan" && !tfNorm($("#tf-target").value)) {
@@ -3261,7 +3358,10 @@ function tfSetWaiting(on, label) {
   $("#tf-wait").classList.toggle("live", on);
   $("#tf-wait-state").textContent = on ? (label || "等待接收中 · 自动检查") : "未开始等待";
   if (TF.pollTimer) { clearInterval(TF.pollTimer); TF.pollTimer = null; }
-  if (on) { tfPoll(); TF.pollTimer = setInterval(tfPoll, 1500); }
+  if (on) {
+    tfPoll();
+    TF.pollTimer = setInterval(() => { if (!document.hidden) tfPoll(); }, 4000); // 4 秒轮询，后台暂停，省 KV 读配额
+  }
 }
 async function tfPoll() {
   if (!TF.waiting) return;
@@ -3351,8 +3451,8 @@ function tfSetWay(id) {
 /** 接收码：接收方设一个码进入云端等待；发送方在云端填同一个码发来 */
 function tfStartCode() {
   tfSetWay("tf-code"); tfStopScan(); tfStopSearch();
-  if (!IS_CLOUD) {
-    tfPanel(`<div class="tf-panel-t">接收码依赖云端中转，仅在 53clock.pages.dev 可用。这个 GitHub 版只能用下面三个局域网方式；想用接收码请打开 CDF 版。</div>`);
+  if (!cloudReady()) {
+    tfPanel(`<div class="tf-panel-t">接收码依赖云端中转。先点右上角「切云端」连上中转，就能用这个码让多台设备一起收；现在只能先用下面三个局域网方式。</div>`);
     return;
   }
   const cur = TF.recvCode || tfCode();
@@ -3532,6 +3632,120 @@ function tfSetFiles(list) {
   $("#tf-send").disabled = false;
 }
 
+/* ---------- 本地版：切到云端中转（缩放交叉淡化动画 + 连通验证） ---------- */
+/** 根据云端是否就绪，决定云端方式/接收码是否可用 */
+function tfApplyCloudGate() {
+  const ok = cloudReady();
+  const c = $("#tf-mode-cloud"), rc = $("#tf-code");
+  if (c) {
+    c.disabled = !ok;
+    $("#tf-cloud-sub").textContent = ok
+      ? "存中转站，多设备用同一码接收，可查接收台数"
+      : (IS_LOCAL ? "点右上角云朵图标后可用" : "仅在 pages.dev 可用");
+  }
+  if (rc) { rc.disabled = !ok; rc.title = ok ? "接收码（云端中转）" : "先切到云端才能用接收码"; }
+  document.body.classList.toggle("cloud-host", ok);
+  const btn = $("#btn-cloud-link");
+  if (btn) {
+    btn.classList.toggle("linked", ok);
+    btn.title = ok ? (IS_CLOUD ? "已在云端版" : "已连上云端中转 · 域名 " + (TF.cloudBase || CLOUD_DEFAULT)) : "本地版：切换到云端中转";
+    btn.setAttribute("aria-label", ok ? "云端已连接" : "切换到云端");
+  }
+}
+/** 顶栏云按钮：只在传输页、且本地打开时显示 */
+function tfSyncCloudBtn() {
+  const btn = $("#btn-cloud-link");
+  if (btn) btn.classList.toggle("show", IS_LOCAL && activeView === "transfer");
+}
+/** 开始转场：底层传输页缩小淡出，上层云端界面放大淡入（与视频一致的交叉淡化） */
+function tfRevealOpen(originEl) {
+  const cr = $("#cloud-reveal");
+  cr.classList.remove("shrink");
+  cr.classList.add("show");
+  void cr.offsetWidth;                 // 强制回流，保证 opacity / scale 从起始值过渡
+  cr.classList.add("grow");
+  const app = document.querySelector(".app");
+  if (app) app.classList.add("cloud-out");
+}
+/** 收起转场：成功或主动返回时调用；上层缩小淡出、底层放大淡入，对称还原后隐藏 */
+function tfRevealClose() {
+  const cr = $("#cloud-reveal");
+  cr.classList.remove("grow");
+  cr.classList.add("shrink");
+  const app = document.querySelector(".app");
+  if (app) app.classList.remove("cloud-out");
+  setTimeout(() => { cr.classList.remove("show", "shrink"); }, 480);
+}
+function tfRevealMsg(title, msg, opts = {}) {
+  $("#cr-title").textContent = title;
+  $("#cr-msg").textContent = msg || "";
+  $("#cr-spin").classList.toggle("hidden", !opts.spin);
+  $("#cr-field").classList.toggle("hidden", !opts.field);
+  $("#cr-retry").classList.toggle("hidden", !opts.retry);
+}
+/** 验证某个中转根地址是否可用：GET <root>/PING/poll 应返回 {files:[]} */
+async function tfProbeRoot(root) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 7000);
+  try {
+    const r = await fetch(root + "/PING/poll", { signal: ctl.signal, cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (!j || !Array.isArray(j.files)) throw new Error("响应不是中转接口");
+    return true;
+  } finally { clearTimeout(to); }
+}
+/** 顶栏云图标点击：底层缩小 + 云端界面放大 → 验证 → 成功对称收起并切云端，失败原地显示重试 */
+async function tfLinkCloud() {
+  if (TF.cloudBusy) return;
+  if (cloudReady()) {  // 已在云端：点一下给个状态提示，不再重连
+    snackbar(IS_CLOUD ? "当前已是云端版" : "已连上云端中转", { icon: "cloud-up" });
+    return;
+  }
+  TF.cloudBusy = true;
+  const btn = $("#btn-cloud-link");
+  tfRevealOpen(btn);
+  tfRevealMsg("正在连接云端", "正在验证中转服务…", { spin: true });
+
+  let base = String(TF.cloudBase || CLOUD_DEFAULT).trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(base)) base = "https://" + base;
+  const root = base + "/api/relay";
+
+  let ok = false, err = "";
+  try { ok = await tfProbeRoot(root); }
+  catch (e) { err = (e && e.name === "AbortError") ? "连接超时" : (e && e.message) || "网络错误"; }
+
+  if (ok) {
+    TF.cloudLinked = true;
+    TF.cloudBase = base;
+    try { localStorage.setItem("md3clock.cloudBase", base); } catch (e) { }
+    tfApplyCloudGate();
+    // 发送方式直接切到云端，界面进入云端模式
+    TF.mode = "cloud"; TF.code = TF.code || tfCode();
+    $("#tf-target").value = TF.code;
+    TF.recvMode = "lan"; tfClearRecv();
+    tfSyncMode();
+    tfRevealMsg("已连上云端", "可以填接收码发送，或用「接收码」让多台设备一起收。", { });
+    setTimeout(() => { tfRevealClose(); snackbar("已连上云端中转", { icon: "cloud-up" }); vibrate(14); }, 900);
+  } else {
+    // 失败：不关闭动画，显示地址输入与重试
+    $("#cr-base").value = base;
+    tfRevealMsg("连不上云端", "连不上「" + base.replace(/^https?:\/\//, "") + "」：" + err + "。确认域名、网络和中转服务（KV 绑定）后重试。", { field: true, retry: true });
+  }
+  TF.cloudBusy = false;
+}
+/** 遮罩上的「重试」：用输入框里的地址重新走连接 */
+function tfRetryCloud() {
+  const v = ($("#cr-base").value || "").trim();
+  if (!v) { snackbar("先填云端地址", { icon: "info" }); return; }
+  TF.cloudBase = v;
+  tfRevealMsg("正在连接云端", "重新验证中转服务…", { spin: true });
+  // 复用连接逻辑：清掉忙标志后再次调用（转场层已在，grow 状态不会重播）
+  TF.cloudBusy = false;
+  setTimeout(tfLinkCloud, 60);
+}
+/** 遮罩上的「返回本地」：放弃连接，收起动画 */
+function tfBackLocal() { tfRevealClose(); }
+
 function initTransfer() {
   if (TF.inited) { tfSyncMode(); return; }
   TF.inited = true;
@@ -3564,15 +3778,7 @@ function initTransfer() {
     try { await navigator.clipboard.writeText(text); snackbar((TF.recvMode === "cloud" ? "接收码已复制" : "地址已复制"), { icon: "copy" }); }
     catch (e) { snackbar("复制失败，请长按手动复制", { icon: "info" }); }
   });
-  // GitHub 版：云端中转与接收码置灰并提示
-  if (!IS_CLOUD) {
-    const c = $("#tf-mode-cloud");
-    c.disabled = true;
-    $("#tf-cloud-sub").textContent = "请访问 53clock.pages.dev 使用云端中转";
-    const rc = $("#tf-code");
-    rc.disabled = true;
-    rc.title = "接收码仅在 pages.dev 可用";
-  }
+  tfApplyCloudGate();   // 本地版未连云端时置灰；连上后解除
   tfSyncMode();
   // 亮出本机地址 + 二维码（仅局域网接收模式；用户若已切到接收码则不覆盖）
   tfDetectMyAddr().then(r => {
@@ -3601,6 +3807,7 @@ function init() {
   ], { h: 0, m: 5, s: 0 });
   renderPresets();
   restoreFont();
+  try { TF.cloudBase = localStorage.getItem("md3clock.cloudBase") || ""; } catch (e) { }
   renderWorld(); renderAlarms(); swUpdate();
   switchView(activeView, { initial: true });
   bindGlobal(); bindRingButtons();
