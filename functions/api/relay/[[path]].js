@@ -20,7 +20,8 @@
    ★ 下载不再触发删除：文件一直留在中转，直到有人删除或 1 小时到期。
      同一码可被多台设备同时接收。删除需要管理员密码（若发送端设置了）。
    ============================================================ */
-const TTL = 3600;
+const TTL = 3600;          // 主数据兜底过期：1 小时
+const CACHE_TTL = 60;      // 聚合缓存：Cloudflare KV 的 expirationTtl 硬性下限就是 60 秒，不可再小！
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
@@ -88,7 +89,7 @@ async function listMeta(KV, code) {
   return out;
 }
 async function dlMap(KV, code, id) { return (await KV.get(kDl(code, id), "json")) || {}; }
-/** 通用文件清单（含下载设备表），~6 秒聚合缓存，poll/stats 共用 */
+/** 通用文件清单（含下载设备表），聚合缓存（KV 下限 60s，+ 写入点主动失效），poll/stats 共用 */
 async function buildList(KV, code) {
   const cached = await KV.get(kCache(code), "json");
   if (cached && Array.isArray(cached.files)) return cached.files;
@@ -98,7 +99,10 @@ async function buildList(KV, code) {
     const dl = await dlMap(KV, code, m.id);
     files.push({ id: m.id, name: m.name, size: m.size, n: m.n || 1, big: !!m.big, at: m.at, dl });
   }
-  await KV.put(kCache(code), JSON.stringify({ files }), { expirationTtl: 60 });
+  // ⚠ Cloudflare KV expirationTtl 最小值为 60 秒：写更小(如 6)会抛异常(错误码 11001)，
+  //   使 buildList 抛错 → poll / stats 接口全部返回 500。用 CACHE_TTL 常量；
+  //   实时性不依赖 TTL 到期，而由各写入点的 invalidate() 主动失效保证。
+  await KV.put(kCache(code), JSON.stringify({ files }), { expirationTtl: CACHE_TTL });
   return files;
 }
 function invalidate(KV, code) { return KV.delete(kCache(code)); }
