@@ -693,6 +693,8 @@ button{cursor:pointer;border:0;background:none;padding:0;-webkit-tap-highlight-c
 .tf-way:disabled{opacity:.45;cursor:default}
 .tf-panel{margin-top:12px;padding:12px;border:1px solid var(--outline-variant);border-radius:var(--sh-md);background:var(--sc-lowest)}
 .tf-panel-t{font-size:12px;color:var(--on-surface-variant);line-height:1.55;margin-bottom:8px}
+.tf-mycode-val{font-size:22px;font-weight:700;letter-spacing:.14em;color:var(--primary);padding:10px 14px;border-radius:var(--sh-sm);background:var(--secondary-container);word-break:break-all;margin-bottom:10px}
+#tf-mycode-qr{background:#fff;border-radius:var(--sh-sm);image-rendering:pixelated;flex:none;width:min(150px,32vw)!important;height:min(150px,32vw)!important}
 .tf-panel-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px}
 .tf-wait{margin-top:14px;border-top:1px solid var(--outline-variant);padding-top:14px}
 .tf-wait-badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:var(--sh-full);background:var(--sc-high);color:var(--on-surface-variant);font-size:12px;font-weight:600}
@@ -804,6 +806,7 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
   <symbol id="i-lan" viewBox="0 0 24 24"><rect x="2" y="4" width="9" height="7" rx="1"/><rect x="14" y="13" width="8" height="7" rx="1"/><path d="M6.5 11v6a2 2 0 0 0 2 2H14"/></symbol>
   <symbol id="i-cloud-up" viewBox="0 0 24 24"><path d="M7 17a4 4 0 0 1 .5-8 5.5 5.5 0 0 1 10.6 1.5A3.3 3.3 0 0 1 18 17"/><path d="M12 22V11m0 0-3.2 3.2M12 11l3.2 3.2"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20h.01"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2m-5 1 2 2"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></symbol>
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
@@ -946,9 +949,16 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
               <div class="tf-send-actions">
                 <button class="md-btn btn-filled ripple" id="tf-send" disabled><svg class="icon"><use href="#i-send"></use></svg>开始发送</button>
                 <button class="md-btn btn-outlined ripple" id="tf-stats"><svg class="icon"><use href="#i-info"></use></svg>接收情况</button>
+                <button class="md-btn btn-outlined ripple" id="tf-mycode" aria-expanded="false"><svg class="icon"><use href="#i-qr"></use></svg>我的码</button>
                 <span class="tf-hint" id="tf-mode-hint">填对方的地址，或到下面接收区扫码 / 搜索设备自动填入</span>
               </div>
               <div class="tf-panel hidden" id="tf-stats-panel"></div>
+              <div class="tf-panel hidden" id="tf-mycode-panel">
+                <div class="tf-panel-t" id="tf-mycode-tip">这是本次发送用的接收码。把码发给对方，对方切到「云端中转」填同一个码即可接收；局域网直传则显示本机地址。</div>
+                <div class="tf-mycode-val tnum" id="tf-mycode-val">—</div>
+                <div class="tf-qr-box"><canvas id="tf-mycode-qr" width="150" height="150"></canvas><div class="tf-qr-tip">对方扫码或手动输入这个码即可接收。点「我的码」按钮可再次收起。</div></div>
+                <div class="tf-panel-btns"><button class="md-btn btn-text ripple" id="tf-mycode-copy"><svg class="icon"><use href="#i-copy"></use></svg>复制</button></div>
+              </div>
               <div class="tf-prog hidden" id="tf-prog">
                 <div class="tf-prog-t"><span id="tf-prog-name">准备中</span><span id="tf-prog-pct">0%</span></div>
                 <div class="tf-bar"><div id="tf-bar-fill"></div></div>
@@ -3263,7 +3273,7 @@ function loop() {
    两者共用同一套 sendTo / poll 代码，只是 URL 不同。
    ============================================================ */
 const TF_PORT = 8787;                 // 轻量接收服务默认端口
-const TF_CHUNK = 512 * 1024;          // 分片 512KB，避免一口气塞大文件
+const TF_CHUNK = 15 * 1024 * 1024;    // 分片 15MB：30MB 文件切成 2 块，接收端并行下载后本地合成
 const IS_CLOUD = /\.pages\.dev$/i.test(location.hostname);
 const IS_LOCAL = !IS_CLOUD;              // 本地 APP / file:// / localhost / GitHub 版，都算「本地打开」
 const CLOUD_DEFAULT = "https://53clock.pages.dev";   // 默认云端中转域名（连通失败时可改）
@@ -3274,8 +3284,17 @@ const TF = {
   devId: "",   // 本机设备标识：同一码下区分「哪台设备下载过」
   cloudLinked: false,   // 本地版：是否已成功连上云端中转
   cloudBase: "",        // 记忆的云端域名（localStorage）
-  cloudBusy: false      // 正在连接中，防重复触发
+  cloudBusy: false,     // 正在连接中，防重复触发
+  adminHash: "",        // 发送端设置的管理员密码哈希（随本次上传写入中转）
+  locked: false,        // 当前接收码是否设了管理员密码（由 poll 返回）
+  myCodeOpen: false     // 发送端「我的码」面板开合状态
 };
+/** 管理员密码哈希：djb2 变体，输出 8 位十六进制。两端只传哈希、不传明文 */
+function tfPassHash(s) {
+  s = String(s || ""); let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return ("00000000" + h.toString(16)).slice(-8);
+}
 /** 云端能力是否就绪：本身就在 pages.dev，或本地版已成功连上远程中转 */
 function cloudReady() { return IS_CLOUD || TF.cloudLinked; }
 
@@ -3292,6 +3311,12 @@ function tfIsFile() { return location.protocol === "file:"; }
 function tfJSON(url, ms) {
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 4000);
   return fetch(url, { signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .finally(() => clearTimeout(to));
+}
+/** POST 一个空体到 url（用于设置管理员密码等写操作） */
+function tfPOST(url, ms) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms || 4000);
+  return fetch(url, { method: "POST", signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
     .finally(() => clearTimeout(to));
 }
 function tfSize(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
@@ -3398,22 +3423,33 @@ async function tfSendTo(base, file, onProgress) {
   return id;
 }
 
-async function tfSend() {
+/** 发送前询问管理员密码：取消=放弃上传；确定=输入密码后上传；跳过=不设密码 */
+function tfAskAdmin(cb) {
+  openDialog({
+    icon: "key", headline: "设置管理员密码？",
+    sub: "设置后，删除文件必须输入此密码。多台设备共用一个码时，可防止某台设备误删导致全体收不到。",
+    body: `<div class="md-field"><input id="tf-admin-in" type="password" placeholder=" " autocomplete="new-password" maxlength="32"><label class="fl">管理员密码（4–32 位）</label></div>
+      <div class="tf-panel-t" style="margin-top:8px">跳过则不设密码，任何接收设备都能直接删除。</div>`,
+    actions: [
+      { label: "取消", type: "btn-text", onClick: () => cb(null) },
+      { label: "跳过", type: "btn-text", onClick: () => cb("") },
+      { label: "确定", type: "btn-filled", close: false, onClick: (dlg) => {
+          const v = ($("#tf-admin-in", dlg).value || "").trim();
+          if (v.length < 4) { snackbar("密码至少 4 位", { icon: "info" }); return false; }
+          closeDialog(); cb(tfPassHash(v));
+        } }
+    ],
+    onOpen: (dlg) => { setTimeout(() => { try { $("#tf-admin-in", dlg).focus(); } catch (e) { } }, 260); }
+  });
+}
+
+async function tfDoSend() {
   if (TF.busy) return;
-  if (!TF.files.length) { snackbar("先选一个文件", { icon: "info" }); return; }
-  if (TF.mode === "cloud" && !cloudReady()) { snackbar("先用右上角「切云端」连上中转", { icon: "info" }); return; }
-  if (TF.mode === "cloud") {
-    const c = ($("#tf-target").value || "").trim().toUpperCase();
-    TF.code = c || tfCode();
-    $("#tf-target").value = TF.code;
-  }
   const base = tfBase();
-  if (TF.mode === "lan" && !tfNorm($("#tf-target").value)) { snackbar("先填目标地址", { icon: "info" }); return; }
-  if (TF.mode === "lan" && tfMixed()) {
-    snackbar("HTTPS 页面不能直连局域网，请用局域网地址打开本页", { icon: "info" });
-    return;
-  }
   TF.busy = true;
+  // 上传前先把管理员密码写入中转：有哈希则加锁，空哈希则清除旧锁
+  try { await tfPOST(base + "/admin?pw=" + encodeURIComponent(TF.adminHash), 4000); }
+  catch (e) { /* 局域网老服务可能没有 /admin，忽略，删除仍可用二次确认兜底 */ }
   const btn = $("#tf-send"); btn.disabled = true;
   $("#tf-prog").classList.remove("hidden");
   let ok = 0;
@@ -3437,6 +3473,62 @@ async function tfSend() {
     TF.busy = false; btn.disabled = false;
     setTimeout(() => { $("#tf-prog").classList.add("hidden"); $("#tf-bar-fill").style.width = "0%"; }, 1600);
   }
+}
+
+/** 发送入口：先做前置校验，再询问管理员密码，最后执行上传 */
+function tfSend() {
+  if (TF.busy) return;
+  if (!TF.files.length) { snackbar("先选一个文件", { icon: "info" }); return; }
+  if (TF.mode === "cloud" && !cloudReady()) { snackbar("先用右上角「切云端」连上中转", { icon: "info" }); return; }
+  if (TF.mode === "cloud") {
+    const c = ($("#tf-target").value || "").trim().toUpperCase();
+    TF.code = c || tfCode();
+    $("#tf-target").value = TF.code;
+  }
+  if (TF.mode === "lan" && !tfNorm($("#tf-target").value)) { snackbar("先填目标地址", { icon: "info" }); return; }
+  if (TF.mode === "lan" && tfMixed()) {
+    snackbar("HTTPS 页面不能直连局域网，请用局域网地址打开本页", { icon: "info" });
+    return;
+  }
+  tfAskAdmin(hash => {
+    if (hash === null) return;   // 取消：放弃上传
+    TF.adminHash = hash;
+    tfDoSend().then(() => tfSyncMyCode());
+  });
+}
+
+/* ---------- 发送端：「我的码」按钮：点击展示/收起本次发送码 ---------- */
+function tfSyncMyCode() {
+  const val = $("#tf-mycode-val"), qr = $("#tf-mycode-qr"), tip = $("#tf-mycode-tip");
+  const text = TF.mode === "cloud" ? TF.code : tfNorm($("#tf-target").value);
+  if (val) val.textContent = text || "—";
+  if (tip) tip.textContent = TF.mode === "cloud"
+    ? "这是本次发送用的接收码。把码发给对方，对方切到「云端中转」填同一个码即可接收。"
+    : "这是本次发送的本机地址。把地址发给对方，对方在接收区「输 IP」填入即可接收；局域网直传不产生码。";
+  if (qr) { if (text) tfQRInto(qr, text); else qr.style.visibility = "hidden"; }
+}
+/** 把二维码画到指定 canvas（tfQR 的通用版） */
+function tfQRInto(cv, text) {
+  if (!cv || typeof qrcode === "undefined" || !text) return;
+  try {
+    cv.style.visibility = "visible";
+    const qr = qrcode(0, "M"); qr.addData(text, "Byte"); qr.make();
+    const n = qr.getModuleCount(), pad = 2, cell = Math.max(2, Math.floor(160 / (n + pad * 2)));
+    const size = (n + pad * 2) * cell;
+    cv.width = size; cv.height = size;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = "#1D1B20";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++)
+      if (qr.isDark(r, c)) ctx.fillRect((c + pad) * cell, (r + pad) * cell, cell, cell);
+  } catch (e) { }
+}
+function tfToggleMyCode() {
+  const p = $("#tf-mycode-panel"), b = $("#tf-mycode");
+  TF.myCodeOpen = !TF.myCodeOpen;
+  p.classList.toggle("hidden", !TF.myCodeOpen);
+  b.setAttribute("aria-expanded", String(TF.myCodeOpen));
+  if (TF.myCodeOpen) tfSyncMyCode();
 }
 
 /* ---------- 发送端：查看各文件被几台设备接收 ---------- */
@@ -3500,6 +3592,7 @@ async function tfPoll() {
   try {
     const j = await tfJSON(base + "/poll?dev=" + encodeURIComponent(TF.devId), 3500);
     const list = (j && j.files) || [];
+    TF.locked = !!(j && j.locked);
     // 若某文件已被别的设备删除（列表里不再有），移除对应行
     const alive = new Set(list.map(f => f.id));
     for (const [id, row] of TF.rows) if (!alive.has(id)) { row.remove(); TF.rows.delete(id); }
@@ -3516,16 +3609,7 @@ async function tfPoll() {
         const del = $(".tf-row-del", row);
         del.addEventListener("click", () => tfDeleteFile(base, f, row));
         const dl = $("button[data-dl]", row);
-        dl.addEventListener("click", () => {
-          const a = document.createElement("a");
-          a.href = base + "/file/" + encodeURIComponent(f.id) + "?dev=" + encodeURIComponent(TF.devId);
-          a.download = f.name || "download";
-          document.body.appendChild(a); a.click(); a.remove();
-          snackbar("开始下载 " + (f.name || ""), { icon: "download" });
-          // 本机标记已下载并本地自增，下一轮 poll 会以服务端数据校正
-          f.downloaded = true; f.receivers = Math.max(1, Number(f.receivers) || 0);
-          tfRenderBadges($(".tf-badges", row), f);
-        });
+        dl.addEventListener("click", () => tfDownload(base, f, row, dl));
         TF.rows.set(f.id, row);
         $("#tf-recv-list").appendChild(row);
         TF.seen.add(key);
@@ -3552,16 +3636,85 @@ function tfRenderBadges(box, f) {
   box.innerHTML = h;
 }
 
-/** 删除中转文件：确认后删除，所有设备下一轮 poll 都会移除该行 */
+/** 下载文件：多分片并行取回 → 本地合成 Blob → 保存；期间显示进度与「正在合成」 */
+async function tfDownload(base, f, row, btn) {
+  if (btn.dataset.busy === "1") return;
+  btn.dataset.busy = "1";
+  const old = btn.innerHTML;
+  const n = Math.max(1, Number(f.n) || 1);
+  try {
+    if (n === 1) {
+      // 单片：直接下载，省去合成步骤
+      btn.textContent = "下载中…";
+      const a = document.createElement("a");
+      a.href = base + "/file/" + encodeURIComponent(f.id) + "?dev=" + encodeURIComponent(TF.devId);
+      a.download = f.name || "download";
+      document.body.appendChild(a); a.click(); a.remove();
+    } else {
+      // 多片：并行下载所有分片
+      const parts = new Array(n);
+      let done = 0;
+      btn.textContent = `下载 0/${n}`;
+      await Promise.all(Array.from({ length: n }, async (_, i) => {
+        const r = await fetch(base + "/part/" + encodeURIComponent(f.id) + "/" + i + "?dev=" + encodeURIComponent(TF.devId), { cache: "no-store" });
+        if (!r.ok) throw new Error("分片 " + (i + 1) + " 下载失败");
+        parts[i] = await r.arrayBuffer();
+        done++; btn.textContent = `下载 ${done}/${n}`;
+      }));
+      // 合成：让浏览器有机会渲染「正在合成」提示
+      btn.textContent = "正在合成…";
+      await new Promise(res => setTimeout(res, 220));
+      const blob = new Blob(parts, { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = f.name || "download";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      snackbar(`${f.name || "文件"} 已合成并下载`, { icon: "check" });
+    }
+    // 本机标记已下载并本地自增，下一轮 poll 以服务端数据校正
+    f.downloaded = true; f.receivers = Math.max(1, Number(f.receivers) || 0);
+    tfRenderBadges($(".tf-badges", row), f);
+  } catch (e) {
+    snackbar("下载失败：" + (e.message || e), { icon: "info" });
+  } finally {
+    btn.dataset.busy = "";
+    btn.innerHTML = old;
+  }
+}
+
+/** 删除中转文件：若设了管理员密码，弹非全屏对话框校验；否则二次确认。校验通过后全局删除 */
 function tfDeleteFile(base, f, row) {
-  if (row.dataset.confirm === "1") {
-    tfJSON(base + "/del/" + encodeURIComponent(f.id), 4000).then(() => {
+  const doDelete = (pwHash) => {
+    tfJSON(base + "/del/" + encodeURIComponent(f.id) + "?pw=" + encodeURIComponent(pwHash || ""), 4000).then(() => {
       row.remove(); TF.rows.delete(f.id);
       snackbar("已删除：" + f.name + " · 其他设备也无法再下载", { icon: "delete" });
       vibrate(18);
-    }).catch(() => snackbar("删除失败，请稍后重试", { icon: "info" }));
+    }).catch((e) => {
+      // 403 = 管理员密码错误：允许重试
+      if (e && /403/.test(e.message || "")) snackbar("管理员密码错误，删除取消", { icon: "info" });
+      else snackbar("删除失败，请稍后重试", { icon: "info" });
+    });
+  };
+  if (TF.locked) {
+    openDialog({
+      icon: "key", headline: "删除需要管理员密码",
+      sub: "此传输已设置管理员密码。输入正确密码才能删除（删除后所有设备都无法再下载）。",
+      body: `<div class="md-field"><input id="tf-del-pw" type="password" placeholder=" " autocomplete="current-password" maxlength="32"><label class="fl">管理员密码</label></div>`,
+      actions: [
+        { label: "取消", type: "btn-text" },
+        { label: "确认删除", type: "btn-filled btn-danger", close: false, onClick: (dlg) => {
+            const v = ($("#tf-del-pw", dlg).value || "").trim();
+            if (!v) { snackbar("请输入管理员密码", { icon: "info" }); return false; }
+            closeDialog(); doDelete(tfPassHash(v));
+          } }
+      ],
+      onOpen: (dlg) => { setTimeout(() => { try { $("#tf-del-pw", dlg).focus(); } catch (e) { } }, 260); }
+    });
     return;
   }
+  // 未设密码：保持二次确认
+  if (row.dataset.confirm === "1") { doDelete(""); return; }
   row.dataset.confirm = "1";
   const del = $(".tf-row-del", row);
   if (del) del.textContent = "确认删除？";
@@ -3899,6 +4052,13 @@ function initTransfer() {
   }));
   $("#tf-send").addEventListener("click", tfSend);
   $("#tf-stats").addEventListener("click", tfShowStats);
+  $("#tf-mycode").addEventListener("click", tfToggleMyCode);
+  $("#tf-mycode-copy").addEventListener("click", async () => {
+    const text = TF.mode === "cloud" ? TF.code : tfNorm($("#tf-target").value);
+    if (!text) { snackbar("还没有可复制的码，先发送一次", { icon: "info" }); return; }
+    try { await navigator.clipboard.writeText(text); snackbar("已复制", { icon: "copy" }); }
+    catch (e) { snackbar("复制失败，请长按手动复制", { icon: "info" }); }
+  });
   // 接收区四方式
   $("#tf-code").addEventListener("click", tfStartCode);
   $("#tf-scan").addEventListener("click", tfStartScan);

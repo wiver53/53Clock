@@ -1,7 +1,7 @@
 /* 53Clock Service Worker
    每次发布新版本时把 VERSION 改掉，避免用户刷到旧版缓存。
    策略：network-first（刷新总能拿到最新版，离线时回落缓存）。 */
-const VERSION = "53clock-v13";
+const VERSION = "53clock-v14";
 /* 相对 SW 自身位置推导目录，兼容 GitHub Pages 项目站点（/仓库名/ 子路径） */
 const BASE = new URL("./", self.location.href).href;
 const CORE = [BASE, BASE + "index.html"];
