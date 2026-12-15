@@ -98,7 +98,7 @@ async function buildList(KV, code) {
     const dl = await dlMap(KV, code, m.id);
     files.push({ id: m.id, name: m.name, size: m.size, n: m.n || 1, big: !!m.big, at: m.at, dl });
   }
-  await KV.put(kCache(code), JSON.stringify({ files }), { expirationTtl: 6 });
+  await KV.put(kCache(code), JSON.stringify({ files }), { expirationTtl: 60 });
   return files;
 }
 function invalidate(KV, code) { return KV.delete(kCache(code)); }
