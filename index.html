@@ -765,6 +765,112 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
   .tf-recv-cards{margin-top:8px}
   .tf-cloud-tip{margin-bottom:8px;padding:7px 12px}
 }
+
+/* ============================================================
+   插件市场：从顶部往下滑出的半屏面板（非全屏）
+   ============================================================ */
+#pm-scrim{position:fixed;inset:0;z-index:200;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .36s var(--e-std)}
+#pm-scrim.show{opacity:1;pointer-events:auto}
+#pm-panel{
+  position:fixed;left:0;right:0;top:0;z-index:201;
+  height:min(56dvh,600px);
+  background:var(--sc-low);color:var(--on-surface);
+  border-radius:0 0 var(--sh-xl) var(--sh-xl);
+  box-shadow:0 14px 44px var(--shadow-c);
+  display:flex;flex-direction:column;overflow:hidden;
+  transform:translateY(-103%);transition:transform .42s var(--e-dec);will-change:transform;
+}
+#pm-panel.show{transform:translateY(0)}
+.pm-head{display:flex;align-items:center;gap:12px;padding:14px max(clamp(14px,4vw,24px),calc((100% - 900px)/2)) 10px;flex:none;position:relative;z-index:6}
+.pm-head .pm-h-ic{width:38px;height:38px;border-radius:var(--sh-md);background:var(--primary-container);color:var(--on-primary-container);display:grid;place-items:center;flex:none}
+.pm-head .pm-h-ic .icon{width:22px;height:22px}
+.pm-head-t{flex:1;min-width:0}
+.pm-head-t b{display:block;font-size:17px;font-weight:600;line-height:22px}
+.pm-head-t small{display:block;font-size:12px;color:var(--on-surface-variant);line-height:17px}
+.pm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 max(clamp(14px,4vw,24px),calc((100% - 900px)/2)) calc(20px + env(safe-area-inset-bottom))}
+.pm-grab{width:36px;height:4px;border-radius:4px;background:var(--outline-variant);margin:6px auto 0;flex:none}
+
+/* 顶端提示词长条：默认折叠只露出开头几行，省略号点开全部 */
+.pm-prompt{position:relative;border:1px solid var(--outline-variant);border-radius:var(--sh-lg);background:var(--primary-container);color:var(--on-primary-container);padding:14px 16px;margin:6px 0 18px;cursor:pointer;overflow:hidden}
+.pm-prompt-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex:none}
+.pm-prompt-top .icon{width:18px;height:18px}
+.pm-prompt-top b{font-size:13px;font-weight:600;letter-spacing:.02em;flex:1;min-width:0}
+.pm-prompt-top small{font-size:11px;opacity:.75;white-space:nowrap}
+.pm-prompt-text{font-size:12.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word;font-family:var(--font);max-height:5.25em;overflow:hidden;transition:max-height .42s var(--e-std)}
+.pm-prompt.open .pm-prompt-text{max-height:none}
+.pm-prompt:not(.open) .pm-prompt-text{-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
+.pm-prompt-more{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:12px;font-weight:600;letter-spacing:.14em;opacity:.85}
+.pm-prompt-more .icon{width:16px;height:16px;transition:transform .3s var(--e-std)}
+.pm-prompt.open .pm-prompt-more .icon{transform:rotate(180deg)}
+.pm-prompt-tip{font-size:11px;opacity:.7;margin-top:6px;text-align:center}
+
+/* 双击提示词后进入的全屏阅读层；再双击即复制 */
+#pm-full{position:fixed;inset:0;z-index:230;background:var(--sc-lowest);color:var(--on-surface);display:none;flex-direction:column;opacity:0;transition:opacity .3s var(--e-std)}
+#pm-full.show{display:flex}
+#pm-full.vis{opacity:1}
+.pm-full-head{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,4vw,28px);border-bottom:1px solid var(--outline-variant);flex:none}
+.pm-full-head .icon{width:20px;height:20px;color:var(--primary)}
+.pm-full-head b{flex:1;font-size:15px;font-weight:600}
+.pm-full-head small{font-size:12px;color:var(--on-surface-variant)}
+.pm-full-body{flex:1;min-height:0;overflow-y:auto;padding:20px clamp(16px,5vw,60px) 60px;user-select:text;cursor:text}
+.pm-full-body pre{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.8;margin:0}
+.pm-full-foot{flex:none;padding:12px;text-align:center;font-size:12px;color:var(--on-surface-variant);border-top:1px solid var(--outline-variant);background:var(--sc-low)}
+
+/* 区段标题 / 编辑框 / 插件卡片 */
+.pm-sec{display:flex;align-items:center;gap:8px;margin:20px 2px 10px;font-size:12px;font-weight:600;letter-spacing:.08em;color:var(--on-surface-variant);text-transform:uppercase}
+.pm-sec .icon{width:16px;height:16px}
+.pm-editor{border:1px solid var(--outline-variant);border-radius:var(--sh-lg);background:var(--sc-lowest);overflow:hidden}
+.pm-editor textarea{display:block;width:100%;min-height:132px;max-height:30vh;resize:vertical;border:0;background:transparent;color:var(--on-surface);padding:14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;outline:none;tab-size:2}
+.pm-editor textarea::placeholder{color:var(--on-surface-variant);opacity:.7}
+.pm-editor-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--outline-variant);background:var(--sc-low)}
+.pm-editor-bar .pm-hint{font-size:11.5px;color:var(--on-surface-variant);flex:1;min-width:140px;line-height:1.5}
+.pm-card{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid var(--outline-variant);border-radius:var(--sh-lg);background:var(--sc-lowest);margin-bottom:10px}
+.pm-card .pm-c-ic{width:40px;height:40px;border-radius:var(--sh-md);background:var(--secondary-container);color:var(--on-secondary-container);display:grid;place-items:center;flex:none}
+.pm-card .pm-c-ic .icon{width:22px;height:22px}
+.pm-card .pm-c-t{flex:1;min-width:0}
+.pm-card .pm-c-t b{display:block;font-size:14px;font-weight:600;line-height:20px}
+.pm-card .pm-c-t small{display:block;font-size:12px;color:var(--on-surface-variant);line-height:1.6;margin-top:2px}
+.pm-card .pm-c-t em{display:block;font-style:normal;font-size:11px;color:var(--outline);margin-top:4px;word-break:break-all}
+.pm-card-acts{display:flex;gap:4px;flex:none;align-items:center}
+.pm-empty{text-align:center;color:var(--on-surface-variant);font-size:13px;line-height:1.9;padding:26px 16px;border:1px dashed var(--outline-variant);border-radius:var(--sh-lg)}
+.pm-empty .icon{width:32px;height:32px;margin:0 auto 8px;opacity:.6}
+.pm-official{display:flex;align-items:center;gap:10px;padding:14px;border-radius:var(--sh-lg);background:var(--sc);color:var(--on-surface-variant);font-size:12.5px;line-height:1.7}
+.pm-official .icon{width:20px;height:20px;flex:none}
+
+/* 每次打开市场都走一遍的 MD3 加载层：环形 indeterminate + 确定性线性进度 */
+#pm-loading{position:absolute;inset:0;z-index:5;background:var(--sc-low);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:1;transition:opacity .32s var(--e-std),visibility .32s}
+#pm-loading.hide{opacity:0;visibility:hidden;pointer-events:none}
+.pm-load-ring{width:52px;height:52px;animation:pmloadspin 1.6s linear infinite}
+.pm-load-ring circle{fill:none;stroke-width:5;stroke-linecap:round}
+.pm-load-ring .track{stroke:var(--primary-container)}
+.pm-load-ring .arc{stroke:var(--primary);stroke-dasharray:36 160;animation:pmloadarc 1.6s var(--e-std) infinite}
+@keyframes pmloadspin{to{transform:rotate(360deg)}}
+@keyframes pmloadarc{0%{stroke-dasharray:6 190;stroke-dashoffset:0}50%{stroke-dasharray:110 86;stroke-dashoffset:-24}100%{stroke-dasharray:6 190;stroke-dashoffset:-120}}
+.pm-load-t{font-size:14px;font-weight:600;color:var(--on-surface)}
+.pm-load-s{font-size:12px;color:var(--on-surface-variant);min-height:17px;text-align:center;padding:0 24px}
+.pm-load-bar{width:min(220px,60%);height:4px;border-radius:4px;background:var(--primary-container);overflow:hidden;margin-top:2px}
+.pm-load-bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--primary);transition:width .3s var(--e-std)}
+
+/* 插件新增的 tab 容器 */
+.view-plugin .plug-host{padding:4px 0}
+.plug-empty{text-align:center;color:var(--on-surface-variant);font-size:13px;line-height:1.9;padding:40px 16px}
+.plug-empty .icon{width:40px;height:40px;margin:0 auto 10px;opacity:.55}
+.anni-card{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid var(--outline-variant);border-radius:var(--sh-lg);background:var(--sc-lowest);margin-bottom:10px}
+.anni-days{flex:none;min-width:76px;text-align:center;border-radius:var(--sh-md);background:var(--primary-container);color:var(--on-primary-container);padding:8px 6px}
+.anni-days b{display:block;font-size:26px;font-weight:700;line-height:32px;font-variant-numeric:tabular-nums}
+.anni-days small{display:block;font-size:10px;letter-spacing:.06em;opacity:.8}
+.anni-mid{flex:1;min-width:0}
+.anni-mid b{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.anni-mid small{display:block;font-size:12px;color:var(--on-surface-variant);margin-top:3px;line-height:1.6}
+.anni-acts{display:flex;gap:2px;flex:none}
+@media (max-width:520px){
+  #pm-panel{height:min(64dvh,620px)}
+  .pm-card{flex-wrap:wrap}
+  .pm-card-acts{width:100%;justify-content:flex-end}
+  .anni-card{gap:10px;padding:12px}
+  .anni-days{min-width:64px}
+  .anni-days b{font-size:22px}
+}
 </style>
 </head>
 <body data-theme="light" data-color="indigo">
@@ -829,6 +935,10 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
   <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9.5 16a4 4 0 0 1 5 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7"/></symbol>
+  <symbol id="i-plugin" viewBox="0 0 24 24"><path d="M10 3.5a2 2 0 0 1 4 0V5h3a1 1 0 0 1 1 1v3h1.5a2 2 0 0 1 0 4H18v6a1 1 0 0 1-1 1h-6v-1.5a2 2 0 0 0-4 0V20H6a1 1 0 0 1-1-1v-6H3.5a2 2 0 0 1 0-4H5V6a1 1 0 0 1 1-1h4V3.5z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 18h.01M12 18h.01"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9l1.5-5h15L21 9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M4 11v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9"/><path d="M9 21v-6h6v6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 
 <div class="app">
@@ -844,6 +954,7 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
       </div>
       <div class="top-actions">
         <button class="icon-btn ripple state" id="btn-cloud-link" aria-label="切换到云端" title="本地版：切换到云端中转"><svg class="icon"><use href="#i-cloud-up"></use></svg></button>
+        <button class="icon-btn ripple state" id="btn-plugins" aria-label="插件市场" title="插件市场"><svg class="icon"><use href="#i-plugin"></use></svg></button>
         <button class="icon-btn ripple state" id="btn-theme" aria-label="切换深浅外观" title="切换深浅外观"><svg class="icon"><use href="#i-moon"></use></svg></button>
         <button class="icon-btn ripple state" id="btn-settings" aria-label="设置" title="设置"><svg class="icon"><use href="#i-settings"></use></svg></button>
       </div>
@@ -1032,6 +1143,70 @@ body:not(.cloud-host) .tf-cloud-tip{display:block}
 <button class="fab ripple" id="fab" aria-label="添加"><svg class="icon" id="fab-icon"><use href="#i-add"></use></svg></button>
 
 <div id="overlay" role="presentation"></div>
+
+<!-- 插件市场：从顶部往下滑出的半屏面板 -->
+<div id="pm-scrim" role="presentation"></div>
+<div id="pm-panel" role="dialog" aria-modal="true" aria-label="插件市场">
+  <div class="pm-grab"></div>
+  <div class="pm-head">
+    <span class="pm-h-ic"><svg class="icon"><use href="#i-plugin"></use></svg></span>
+    <div class="pm-head-t"><b>插件市场</b><small>装插件、看提示词，让这个时钟长出更多功能</small></div>
+    <button class="icon-btn ripple" id="pm-close" aria-label="关闭" title="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="pm-body" id="pm-body">
+    <!-- 顶端提示词长条 -->
+    <div class="pm-prompt" id="pm-prompt" title="单击展开 / 收起，双击全屏阅读">
+      <div class="pm-prompt-top">
+        <svg class="icon"><use href="#i-spark"></use></svg>
+        <b>给 AI 的插件开发提示词</b>
+        <small id="pm-prompt-len"></small>
+      </div>
+      <div class="pm-prompt-text" id="pm-prompt-text"></div>
+      <div class="pm-prompt-more" id="pm-prompt-more"><span>•••</span><svg class="icon"><use href="#i-expand"></use></svg></div>
+      <div class="pm-prompt-tip">点击长条展开全部 · 双击进入全屏 · 全屏后再双击复制</div>
+    </div>
+
+    <div class="pm-sec"><svg class="icon"><use href="#i-store"></use></svg>官方插件 <span id="pm-official-state" style="letter-spacing:0;text-transform:none"></span></div>
+    <div id="pm-official-wrap"><div class="pm-official" id="pm-official"><svg class="icon"><use href="#i-info"></use></svg><span>官方插件目录待接入。提供地址后，这里会在每次打开时自动加载并列出可一键安装的官方插件。</span></div></div>
+
+    <div class="pm-sec"><svg class="icon"><use href="#i-edit"></use></svg>安装插件</div>
+    <div class="pm-editor">
+      <textarea id="pm-code" spellcheck="false" placeholder="把插件的 JS 代码粘贴到这里，然后点「安装并启用」。&#10;一个插件就是一段调用 MD3Plugins.register({...}) 的 JS。&#10;不知道怎么写？把上面长条里的提示词复制给 AI，它会按规范生成。"></textarea>
+      <div class="pm-editor-bar">
+        <span class="pm-hint">代码只存在本机浏览器，不上传任何服务器。可调用宿主 API 新增标签页、渲染界面、读写自己的数据。</span>
+        <button class="md-btn btn-outlined ripple" id="pm-import"><svg class="icon"><use href="#i-file"></use></svg>导入 JS</button>
+        <button class="md-btn btn-filled ripple" id="pm-install"><svg class="icon"><use href="#i-add"></use></svg>安装并启用</button>
+      </div>
+      <input type="file" id="pm-file" accept=".js,.mjs,text/javascript,application/javascript" hidden>
+    </div>
+
+    <div class="pm-sec"><svg class="icon"><use href="#i-plugin"></use></svg>已安装插件 <span id="pm-count" style="letter-spacing:0;text-transform:none"></span></div>
+    <div id="pm-list"></div>
+  </div>
+
+  <!-- 每次打开市场都走一遍的 MD3 加载层 -->
+  <div id="pm-loading" role="status" aria-live="polite">
+    <svg class="pm-load-ring" viewBox="0 0 52 52" aria-hidden="true">
+      <circle class="track" cx="26" cy="26" r="20"></circle>
+      <circle class="arc" cx="26" cy="26" r="20"></circle>
+    </svg>
+    <div class="pm-load-t">正在加载插件市场</div>
+    <div class="pm-load-s" id="pm-load-step">准备中…</div>
+    <div class="pm-load-bar"><i id="pm-load-bar"></i></div>
+  </div>
+</div>
+
+<!-- 提示词全屏阅读层：双击进入，再双击复制 -->
+<div id="pm-full" role="dialog" aria-modal="true" aria-label="插件开发提示词全文">
+  <div class="pm-full-head">
+    <svg class="icon"><use href="#i-spark"></use></svg>
+    <b>插件开发提示词</b>
+    <small id="pm-full-len"></small>
+    <button class="icon-btn ripple" id="pm-full-close" aria-label="关闭" title="关闭"><svg class="icon"><use href="#i-close"></use></svg></button>
+  </div>
+  <div class="pm-full-body" id="pm-full-body"><pre id="pm-full-pre"></pre></div>
+  <div class="pm-full-foot">双击全文区域即可复制整段提示词 · 点右上角关闭返回市场</div>
+</div>
 
 <!-- 切到云端：底层缩小淡出、云端界面放大淡入；连上或返回才对称收起 -->
 <div id="cloud-reveal" role="dialog" aria-modal="true" aria-label="连接云端">
@@ -1255,6 +1430,7 @@ function applyTheme() {
   const btn = $("#btn-theme use");
   if (btn) btn.setAttribute("href", t === "dark" ? "#i-sun" : "#i-moon");
   notifyAppTheme();
+  try { window.MD3Plugins && MD3Plugins._emit && MD3Plugins._emit("theme", { theme: t, color: S.settings.color }); } catch (e) { }
 }
 mq.addEventListener?.("change", () => { if (S.settings.theme === "system") applyTheme(); });
 applyTheme();
@@ -1720,7 +1896,12 @@ function buildNav() {
   const rail = $("#rail-list"), bar = $("#nav-bar");
   rail.innerHTML = VIEWS.map(v => `<button class="rail-item ripple" data-v="${v.id}"><span class="nav-icon">${navIconHTML(v.id)}</span><span class="nav-label">${v.n}</span></button>`).join("");
   bar.innerHTML = VIEWS.map(v => `<button class="nav-item ripple" data-v="${v.id}"><span class="nav-icon">${navIconHTML(v.id)}</span><span class="nav-label">${v.n}</span></button>`).join("");
-  document.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) switchView(b.dataset.v); });
+  // 事件委托只绑一次：插件启用/禁用会反复调用 buildNav，重复绑定会让一次点击触发多次切换
+  if (!buildNav._bound) {
+    document.addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) switchView(b.dataset.v); });
+    buildNav._bound = true;
+  }
+  $$("[data-v]").forEach(b => b.classList.toggle("active", b.dataset.v === activeView));
 }
 let activeView = S.view && VIEWS.some(v => v.id === S.view) ? S.view : "world";
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1741,6 +1922,7 @@ function commitView(id) {
   if (id === "alarm") renderAlarms();
   if (id === "transfer") initTransfer();
   tfSyncCloudBtn();
+  try { window.MD3Plugins && MD3Plugins._emit && MD3Plugins._emit("viewchange", id); } catch (e) { }
 }
 
 /** 让底栏目标图标表演：闹钟摇两下耳朵，其余转一圈；结束自动移除 class 回到定格态 */
@@ -4388,6 +4570,783 @@ function initTransfer() {
   md3FlushShared();
 }
 
+/* ============================================================
+   插件系统（宿主）
+   ------------------------------------------------------------
+   一个插件 = 一段调用 MD3Plugins.register({...}) 的 JS 代码。
+   宿主负责：注册 / 安装 / 启用 / 停用 / 卸载 / 持久化 / 注入标签页 /
+   提供隔离存储与宿主能力。插件源码与启用状态存 localStorage，
+   每次页面加载时自动重放已启用插件的代码，所以重启后插件仍在。
+   ============================================================ */
+const PLUG_KEY = "md3clock.plugins.v1";
+const PLUG = {
+  items: [],        // { id, name, version, description, icon, code, builtin, enabled }
+  metas: {},        // id -> register() 传进来的清单（含函数）
+  active: {},       // id -> { api, cleanups[] }
+  events: new Map(),
+  regContext: null, // 正在重放哪段代码的 register()
+  booted: false
+};
+
+function plugSave() {
+  try {
+    // 内置插件由代码注册，不进这份列表（它的启用状态单独存 builtinState）
+    const data = PLUG.items.filter(x => !x.builtin).map(x => ({
+      id: x.id, name: x.name, version: x.version, description: x.description,
+      icon: x.icon, code: x.code, builtin: false, enabled: !!x.enabled
+    }));
+    localStorage.setItem(PLUG_KEY, JSON.stringify(data));
+  } catch (e) { }
+}
+function plugLoad() {
+  try { const a = JSON.parse(localStorage.getItem(PLUG_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+/** 可用的图标白名单，供 api.icon 与插件 tab 图标校验 */
+const PLUG_ICONS = new Set(["add","alarm","bell","calendar","cam-off","check","chevron","clock","close","cloud-sun","cloud-up","copy","delete","download","edit","expand","exit-fullscreen","file","flag","fog","fullscreen","globe","image","info","key","keyboard","label","lan","location","moon","more","music","palette","pause","play","plugin","qr","rain","repeat","reset","screen-rotation","search","send","settings","snooze","snow","spark","speak","stop","stopwatch","store","sun","textsize","thunder","timer","transfer","upload","vibrate","volume","wheel","wifi","world"]);
+function plugIcon(n) { return PLUG_ICONS.has(String(n)) ? String(n) : "plugin"; }
+
+/** 生成某个插件专属的宿主 API（存储按 id 命名空间隔离） */
+function plugApi(id) {
+  const ns = "md3clock.plugin." + id + ".";
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(ns + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(ns + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+    remove(k) { try { localStorage.removeItem(ns + k); } catch (e) { } },
+    keys() { try { return Object.keys(localStorage).filter(k => k.startsWith(ns)).map(k => k.slice(ns.length)); } catch (e) { return []; } },
+    clear() { store.keys().forEach(k => store.remove(k)); }
+  };
+  return {
+    id, version: MD3Plugins.version, storage: store,
+    snackbar: (msg, opts) => snackbar(msg, opts || {}),
+    dialog: opts => openDialog(opts || {}),
+    closeDialog: () => closeDialog(),
+    vibrate: ms => vibrate(ms),
+    esc, pad, uid, clamp,
+    $: (s, r) => (r || document).querySelector(s),
+    $$: (s, r) => [...(r || document).querySelectorAll(s)],
+    icon: n => `<svg class="icon"><use href="#i-${plugIcon(n)}"></use></svg>`,
+    el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; },
+    on(evt, cb) { if (!PLUG.events.has(evt)) PLUG.events.set(evt, new Set()); PLUG.events.get(evt).add({ id, cb }); },
+    off(evt, cb) { const s = PLUG.events.get(evt); if (s) [...s].forEach(x => { if (x.id === id && (!cb || x.cb === cb)) s.delete(x); }); },
+    emit(evt, data) { MD3Plugins._emit(evt, data); },
+    css(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); },
+    views() { return VIEWS.map(v => ({ id: v.id, label: v.n, title: v.title })); },
+    activeView() { return activeView; },
+    go(id) { switchView(id); },
+    today() { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); },
+    pluginList() { return MD3Plugins.list(); }
+  };
+}
+
+/** 把一个已注册的清单激活：注入 tab、渲染内容、调用生命周期 */
+function plugActivate(id) {
+  if (PLUG.active[id]) return;
+  const m = PLUG.metas[id];
+  if (!m) return;
+  const api = plugApi(id);
+  const rec = { api, cleanups: [] };
+  PLUG.active[id] = rec;
+  try {
+    if (m.tab) {
+      const t = m.tab;
+      const tid = String(t.id || ("p-" + id)).replace(/[^a-z0-9-]/gi, "").slice(0, 32);
+      if (tid && !VIEWS.some(v => v.id === tid)) {
+        VIEWS.push({ id: tid, n: String(t.label || m.name || "插件"), i: plugIcon(t.icon || m.icon), title: String(t.title || t.label || m.name || "插件"), fab: "", plugin: id });
+        const sec = document.createElement("section");
+        sec.className = "view view-plugin";
+        sec.id = "view-" + tid;
+        const host = document.createElement("div");
+        host.className = "plug-host";
+        sec.appendChild(host);
+        const main = document.querySelector("main.main");
+        if (main) main.appendChild(sec);
+        rec.tabId = tid;
+        buildNav();
+        if (typeof t.render === "function") t.render(host, api);
+        rec.cleanups.push(() => {
+          const i = VIEWS.findIndex(v => v.id === tid); if (i >= 0) VIEWS.splice(i, 1);
+          const s = document.getElementById("view-" + tid); if (s && s.parentNode) s.parentNode.removeChild(s);
+          buildNav();
+        });
+      } else { rec.cleanups.push(() => {}); }
+    }
+    if (typeof m.onLoad === "function") m.onLoad(api);
+  } catch (e) {
+    snackbar("插件「" + (m.name || id) + "」启动失败：" + (e.message || e), { icon: "info" });
+  }
+}
+/** 停用：清理 tab、事件、定时器，走 onUnload */
+function plugDeactivate(id) {
+  const rec = PLUG.active[id];
+  if (!rec) return;
+  const m = PLUG.metas[id];
+  try { if (m && typeof m.onUnload === "function") m.onUnload(rec.api); } catch (e) { }
+  rec.cleanups.forEach(fn => { try { fn(); } catch (e) { } });
+  [...PLUG.events.keys()].forEach(k => {
+    const s = PLUG.events.get(k);
+    if (s) [...s].forEach(x => { if (x.id === id) s.delete(x); });
+  });
+  delete PLUG.active[id];
+  if (rec.tabId && activeView === rec.tabId) switchView("world");
+}
+
+/** 重放一段插件源码：用 new Function 执行，register 归属由 regContext 决定 */
+function plugRun(id, code) {
+  const prev = PLUG.regContext;
+  PLUG.regContext = id;
+  try { (new Function("MD3Plugins", "window", "document", code))(MD3Plugins, window, document); }
+  finally { PLUG.regContext = prev; }
+}
+
+const MD3Plugins = {
+  version: "1.0",
+  /** 插件代码调用：注册自己的清单（幂等，重复注册以最后一次为准） */
+  register(meta) {
+    if (!meta || typeof meta !== "object") throw new Error("register 需要一个清单对象");
+    const id = PLUG.regContext;
+    if (!id) throw new Error("register 只能在插件代码安装/启用时调用");
+    const m = Object.assign({}, meta, { id });
+    m.declaredId = meta.id;   // 保留插件自己声明的 id，安装时用于落库
+    PLUG.metas[id] = m;
+    const it = PLUG.items.find(x => x.id === id);
+    if (it) {
+      it.name = String(m.name || it.name);
+      it.version = String(m.version || it.version || "1.0.0");
+      it.description = String(m.description || "");
+      it.icon = plugIcon(m.icon || it.icon);
+    }
+    if (it && it.enabled) plugActivate(id);
+    plugSave();
+    return id;
+  },
+  /** 从 JS 源码安装并启用插件；返回 {ok, id, error} */
+  install(code) {
+    const src = String(code || "").trim();
+    if (!src) return { ok: false, error: "代码是空的" };
+    if (!/MD3Plugins\s*\.\s*register\s*\(/.test(src)) return { ok: false, error: "代码里没有 MD3Plugins.register(...)，这不是合法插件" };
+    // 先试运行拿到真实 id：临时上下文里 register 会把 id 定为试探 id
+    const probe = "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const prevMeta = PLUG.metas[probe];
+    const prevCtx = PLUG.regContext;
+    PLUG.regContext = probe;
+    try { (new Function("MD3Plugins", "window", "document", src))(MD3Plugins, window, document); }
+    catch (e) { PLUG.regContext = prevCtx; return { ok: false, error: "代码执行出错：" + (e.message || e) }; }
+    finally { PLUG.regContext = prevCtx; }
+    const m = PLUG.metas[probe];
+    delete PLUG.metas[probe];
+    if (prevMeta) PLUG.metas[probe] = prevMeta;
+    if (!m) return { ok: false, error: "代码没有调用 register" };
+    // 清单里若声明了 id 就用它，否则用试探 id
+    const want = (m.declaredId && m.declaredId !== probe) ? String(m.declaredId) : probe;
+    const id = String(want).replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 64) || probe;
+    const old = PLUG.items.find(x => x.id === id);
+    if (old && old.builtin) return { ok: false, error: "不能覆盖内置插件" };
+    const item = {
+      id, name: String(m.name || id), version: String(m.version || "1.0.0"),
+      description: String(m.description || ""), icon: plugIcon(m.icon), code: src, builtin: false, enabled: true
+    };
+    if (old) {
+      plugDeactivate(id);
+      Object.assign(old, item);
+    } else PLUG.items.push(item);
+    PLUG.metas[id] = Object.assign({}, m, { id });
+    plugActivate(id);
+    plugSave();
+    renderMarket();
+    return { ok: true, id, name: item.name };
+  },
+  enable(id) {
+    const it = PLUG.items.find(x => x.id === id);
+    if (!it || it.enabled) return false;
+    it.enabled = true; plugSave();
+    if (it.builtin) MD3Plugins._saveBuiltinState();   // 内置插件的启用状态单独持久化
+    if (PLUG.metas[id]) plugActivate(id);
+    else if (!it.builtin) { try { plugRun(id, it.code); } catch (e) { snackbar("启用失败：" + (e.message || e), { icon: "info" }); } }
+    renderMarket(); return true;
+  },
+  disable(id) {
+    const it = PLUG.items.find(x => x.id === id);
+    if (!it || !it.enabled) return false;
+    plugDeactivate(id); it.enabled = false; plugSave();
+    if (it.builtin) MD3Plugins._saveBuiltinState();
+    renderMarket(); return true;
+  },
+  uninstall(id) {
+    const it = PLUG.items.find(x => x.id === id);
+    if (!it || it.builtin) return false;
+    plugDeactivate(id);
+    PLUG.items = PLUG.items.filter(x => x.id !== id);
+    delete PLUG.metas[id];
+    // 清掉该插件命名空间下的数据
+    try { Object.keys(localStorage).filter(k => k.startsWith("md3clock.plugin." + id + ".")).forEach(k => localStorage.removeItem(k)); } catch (e) { }
+    plugSave(); renderMarket(); return true;
+  },
+  list() { return PLUG.items.map(x => ({ id: x.id, name: x.name, version: x.version, description: x.description, icon: x.icon, builtin: !!x.builtin, enabled: !!x.enabled })); },
+  _emit(evt, data) {
+    const s = PLUG.events.get(evt);
+    if (!s) return;
+    [...s].forEach(x => { try { x.cb(data); } catch (e) { } });
+  },
+  /** 页面初始化末尾调用：恢复持久化插件、注册内置插件 */
+  boot() {
+    if (PLUG.booted) return;
+    PLUG.booted = true;
+    // 内置插件：清单由本文件代码直接提供，不走 localStorage code
+    PLUG.items.push({
+      id: "builtin.anniversary", name: "纪念日", version: "1.0.0",
+      description: "记录生日、纪念日，显示还有多少天；支持增删改与编辑弹窗",
+      icon: "calendar", code: "", builtin: true, enabled: false
+    });
+    // 合并用户安装的插件
+    plugLoad().forEach(x => {
+      if (!x || !x.id || x.builtin) return;
+      PLUG.items.push({
+        id: String(x.id), name: String(x.name || x.id), version: String(x.version || "1.0.0"),
+        description: String(x.description || ""), icon: plugIcon(x.icon),
+        code: String(x.code || ""), builtin: false, enabled: !!x.enabled
+      });
+    });
+    // 恢复内置插件的启用状态（单独存一个键，因为内置项不进持久化列表的 enabled）
+    try {
+      const st = JSON.parse(localStorage.getItem("md3clock.plugin.builtinState") || "{}");
+      const b = PLUG.items.find(x => x.id === "builtin.anniversary");
+      if (b && st["builtin.anniversary"] != null) b.enabled = !!st["builtin.anniversary"];
+    } catch (e) { }
+    PLUG.metas["builtin.anniversary"] = ANNIVERSARY_META;
+    // 激活已启用的内置插件
+    const b = PLUG.items.find(x => x.id === "builtin.anniversary");
+    if (b && b.enabled) plugActivate(b.id);
+    // 重放已启用的用户插件代码
+    PLUG.items.filter(x => !x.builtin && x.enabled && x.code).forEach(x => {
+      try { plugRun(x.id, x.code); } catch (e) { }
+    });
+    // 每秒给插件发一次 tick，方便倒计时类插件刷新
+    setInterval(() => MD3Plugins._emit("tick", Date.now()), 1000);
+    bindMarket();
+    renderMarket();
+  },
+  _saveBuiltinState() {
+    const b = PLUG.items.find(x => x.id === "builtin.anniversary");
+    try { localStorage.setItem("md3clock.plugin.builtinState", JSON.stringify({ "builtin.anniversary": !!(b && b.enabled) })); } catch (e) { }
+  }
+};
+window.MD3Plugins = MD3Plugins;
+
+/* 内置插件「纪念日」的清单：新增一个 tab + 增删改 + 倒计时 + 编辑弹窗 */
+const ANNIVERSARY_META = (() => {
+  let api = null, host = null;
+  const KEY = "items";
+  const getItems = () => { const a = api.storage.get(KEY, []); return Array.isArray(a) ? a : []; };
+  const setItems = a => api.storage.set(KEY, a);
+  function nextDate(dateStr, yearly) {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    if (!y || !m || !d) return null;
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    const mk = (yy, mm, dd) => { const x = new Date(yy, mm - 1, dd); x.setHours(0, 0, 0, 0); return x; };
+    if (!yearly) return mk(y, m, d);
+    let t = mk(now.getFullYear(), m, d);
+    if (t < now) t = mk(now.getFullYear() + 1, m, d);
+    return t;
+  }
+  function daysTo(dateStr, yearly) {
+    const t = nextDate(dateStr, yearly);
+    if (!t) return null;
+    const now = new Date(); now.setHours(0, 0, 0, 0);
+    return Math.round((t - now) / 86400000);
+  }
+  function render() {
+    if (!host) return;
+    const list = getItems().slice().sort((a, b) => {
+      const da = daysTo(a.date, a.yearly), db = daysTo(b.date, b.yearly);
+      return (da == null ? 1e9 : da) - (db == null ? 1e9 : db);
+    });
+    if (!list.length) {
+      host.innerHTML = `<div class="plug-empty">${api.icon("calendar")}<b>还没有纪念日</b><br>点上面的「添加纪念日」，记下生日、周年、考试日……<br>会自动算出还有多少天。</div>`;
+      return;
+    }
+    host.innerHTML = list.map(it => {
+      const d = daysTo(it.date, it.yearly);
+      const label = d == null ? "—" : d === 0 ? "今天" : d > 0 ? "天后" : "天前";
+      const num = d == null ? "—" : d === 0 ? "0" : Math.abs(d);
+      const sub = (it.yearly ? "每年 " : "") + it.date + (it.note ? " · " + api.esc(it.note) : "");
+      return `<div class="anni-card" data-id="${api.esc(it.id)}">
+        <div class="anni-days"><b>${num}</b><small>${label}</small></div>
+        <div class="anni-mid"><b>${api.esc(it.name)}</b><small>${sub}</small></div>
+        <div class="anni-acts">
+          <button class="icon-btn ripple" data-act="edit" aria-label="编辑"><svg class="icon"><use href="#i-edit"></use></svg></button>
+          <button class="icon-btn ripple" data-act="del" aria-label="删除"><svg class="icon"><use href="#i-delete"></use></svg></button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  function editor(item) {
+    const edit = !!item;
+    api.dialog({
+      icon: "calendar", headline: edit ? "编辑纪念日" : "添加纪念日",
+      sub: "填名称与日期，勾选「每年重复」用于生日、周年这类每年都过的日子。",
+      body: `<div class="md-field"><input id="anni-name" placeholder=" " maxlength="40" value="${edit ? api.esc(item.name) : ""}"><label class="fl">名称</label></div>
+        <div class="md-field"><input id="anni-date" type="date" placeholder=" " value="${edit ? api.esc(item.date) : api.today()}"><label class="fl">日期</label></div>
+        <div class="md-field"><input id="anni-note" placeholder=" " maxlength="60" value="${edit ? api.esc(item.note || "") : ""}"><label class="fl">备注（可选）</label></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:14px;cursor:pointer"><input type="checkbox" id="anni-yearly" ${edit ? (item.yearly ? "checked" : "") : "checked"}> 每年重复</label>`,
+      actions: [
+        { label: "取消", type: "btn-text" },
+        { label: "保存", type: "btn-filled", close: false, onClick: (dlg) => {
+            const name = (api.$("#anni-name", dlg).value || "").trim();
+            const date = api.$("#anni-date", dlg).value;
+            if (!name) { api.snackbar("给这个日子起个名字", { icon: "info" }); return false; }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { api.snackbar("请选一个有效日期", { icon: "info" }); return false; }
+            const arr = getItems();
+            const rec = {
+              id: edit ? item.id : api.uid(),
+              name, date, note: (api.$("#anni-note", dlg).value || "").trim(),
+              yearly: !!api.$("#anni-yearly", dlg).checked
+            };
+            if (edit) { const i = arr.findIndex(x => x.id === item.id); if (i >= 0) arr[i] = rec; }
+            else arr.push(rec);
+            setItems(arr);
+            api.closeDialog(); render();
+            api.snackbar(edit ? "已更新" : "已添加", { icon: "check" });
+            return false;
+          } }
+      ],
+      onOpen: dlg => { setTimeout(() => { try { api.$("#anni-name", dlg).focus(); } catch (e) { } }, 260); }
+    });
+  }
+  return {
+    id: "builtin.anniversary", name: "纪念日", version: "1.0.0",
+    description: "记录生日、纪念日，显示还有多少天；支持增删改与编辑弹窗",
+    icon: "calendar",
+    tab: {
+      id: "anniversary", label: "纪念日", icon: "calendar", title: "纪念日",
+      render(container, a) {
+        api = a; host = container;
+        const bar = a.el("div");
+        bar.style.cssText = "display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px";
+        bar.innerHTML = `<button class="md-btn btn-filled ripple" id="anni-add">${a.icon("add")}添加纪念日</button><span style="font-size:12px;color:var(--on-surface-variant)">按最近的日子排序，天数每天自动更新</span>`;
+        container.appendChild(bar);
+        const list = a.el("div"); container.appendChild(list);
+        host = list;
+        bar.querySelector("#anni-add").addEventListener("click", () => editor(null));
+        list.addEventListener("click", e => {
+          const btn = e.target.closest("[data-act]"); if (!btn) return;
+          const card = btn.closest("[data-id]"); if (!card) return;
+          const id = card.dataset.id, arr = getItems(), it = arr.find(x => x.id === id);
+          if (!it) return;
+          if (btn.dataset.act === "edit") editor(it);
+          else {
+            a.dialog({ icon: "delete", headline: "删除「" + a.esc(it.name) + "」？",
+              body: '<p class="field-help">删除后不可恢复。</p>',
+              actions: [ { label: "取消", type: "btn-text" },
+                { label: "删除", type: "btn-filled", onClick: () => { setItems(arr.filter(x => x.id !== id)); render(); a.snackbar("已删除", { icon: "delete" }); } } ]
+            });
+          }
+        });
+        render();
+        // 只在跨天时刷新倒计时，避免每秒重建列表打断点击
+        let lastDay = a.today();
+        a.on("tick", () => { const d = a.today(); if (d !== lastDay) { lastDay = d; render(); } });
+        a.on("viewchange", v => { if (v === "anniversary") render(); });
+      }
+    },
+    onLoad(a) { api = a; },
+    onUnload() { if (api) api.off("tick"); if (api) api.off("viewchange"); host = null; }
+  };
+})();
+
+/* ============================================================
+   插件市场 UI
+   ============================================================ */
+const PLUGIN_PROMPT = [
+"【任务】你是「53Clock · MD3 四合一时钟」网页的插件开发者。请严格按本规范，根据用户的需求，写出一个可以直接安装使用的插件 JS 源码。",
+"",
+"【一、目标环境，务必先读懂】",
+"1. 宿主是单个 index.html 文件，内联 CSS 与 JS，纯前端、离线可用、无构建工具、无 npm、无模块打包器、无 CDN、无网络请求依赖。",
+"2. 运行环境为现代浏览器（Chrome / Edge / Safari / 安卓 WebView），支持 ES2020 语法（可选链、箭头函数、模板字符串、async/await 均可）。",
+"3. 界面风格是 Material Design 3（Material You）。配色由 CSS 变量提供，你必须复用它们，不要写死颜色：",
+"   --primary（主色）、--on-primary、--primary-container、--on-primary-container、",
+"   --secondary-container、--on-secondary-container、--surface、--sc-lowest、--sc-low、--sc-high、",
+"   --on-surface、--on-surface-variant、--outline、--outline-variant、--error、--on-error、--page、--scrim、--shadow-c。",
+"   圆角变量：--sh-sm(4px) --sh-small(8px) --sh-md(12px) --sh-lg(16px) --sh-xl(28px) --sh-full(999px)。",
+"   缓动变量：--e-std、--e-emph、--e-dec。",
+"   已有可复用 CSS 类：md-btn / btn-filled / btn-tonal / btn-outlined / btn-text / btn-danger、card-outlined、icon-btn、md-field（配 input + label.fl）、group-label、ripple、icon、tnum、plug-empty、plug-host、pm-card、anni-card。",
+"4. 页面已自带 5 个标签页：world（世界时钟）、alarm（闹钟）、stopwatch（秒表）、timer（计时器）、transfer（文件传输）。插件最重要的能力就是【再增加一个标签页】并在里面自由渲染界面。",
+"5. 宿主全局已存在这些标识符：MD3Plugins、snackbar、openDialog、closeDialog、vibrate、esc、pad、uid、clamp、$、$$、VIEWS、switchView、activeView、I、save。禁止覆盖、重新赋值、删除或以任何方式修改它们；禁止修改 VIEWS 数组、导航 DOM、顶栏、底栏、其它插件的节点。",
+"6. 图标是内联 SVG symbol，通过 <svg class='icon'><use href='#i-名称'></use></svg> 使用。可用名称白名单：add, alarm, bell, calendar, cam-off, check, chevron, clock, close, cloud-sun, cloud-up, copy, delete, download, edit, expand, exit-fullscreen, file, flag, fog, fullscreen, globe, image, info, key, keyboard, label, lan, location, moon, more, music, palette, pause, play, plugin, qr, rain, repeat, reset, screen-rotation, search, send, settings, snooze, snow, spark, speak, stop, stopwatch, store, sun, textsize, thunder, timer, transfer, upload, vibrate, volume, wheel, wifi, world。不在白名单里的名称会被自动替换成 plugin。推荐用 api.icon('名称') 生成图标 HTML，它会做白名单校验。",
+"",
+"【二、一个插件到底是什么】",
+"一个插件 = 一段 JS 源码，这段代码唯一必须做的事，是调用一次：",
+"   MD3Plugins.register(清单对象)",
+"宿主会把整段代码用 new Function('MD3Plugins','window','document', 代码) 执行；页面每次加载都会重放已启用插件的代码，所以：",
+"· 你的代码必须能被反复执行而不出错（幂等），不要在顶层做不可重复的副作用（不要 addEventListener 到 document、不要 setInterval 不清理、不要弹窗、不要立刻改 DOM）。",
+"· 所有界面渲染、事件绑定、定时器，都放进清单的 tab.render 或 onLoad 里；清理放进 onUnload。",
+"· 代码里不要出现 import / export / require / 顶层 await / fetch 外部资源 / 内联 <script> 标签。",
+"",
+"【三、清单对象字段（传给 register 的对象）】",
+"· id       （字符串，可选但强烈建议）插件唯一标识，只允许字母、数字、点、下划线、连字符，如 'com.example.todo'。不填时宿主自动生成。重复安装同一个 id 会覆盖旧版本。禁止使用 builtin.anniversary。",
+"· name     （字符串）插件显示名，如 '习惯打卡'。",
+"· version  （字符串）版本号，如 '1.0.0'。",
+"· description（字符串）一句话说明，显示在插件市场卡片上。",
+"· icon     （字符串）图标名，取自上面的白名单，如 'calendar'。",
+"· tab      （对象，可选）声明要新增的标签页，见下一节。不填则插件只有 onLoad/onUnload，适合做后台增强。",
+"· onLoad   （函数，可选）签名 onLoad(api)，插件被启用时调用一次，早于 tab.render 之后。适合注册事件、准备数据。",
+"· onUnload （函数，可选）签名 onUnload(api)，插件被停用或卸载时调用，用于清理。用 api.off 解绑事件。",
+"",
+"【四、tab 对象字段】",
+"· id       （字符串）新标签页的 id，只允许字母数字和连字符，且不能和已有 5 个 tab 或别的插件重复，如 'todo'。宿主会自动创建 <section class='view view-plugin' id='view-todo'> 并在底栏/侧栏加上导航项。",
+"· label    （字符串）导航上显示的短名字，如 '待办'。",
+"· title    （字符串，可选）顶栏标题，缺省用 label。",
+"· icon     （字符串，可选）导航图标名，缺省用清单的 icon。",
+"· render   （函数）签名 render(container, api)。container 是插件专属的空 div（class='plug-host'），宿主从 VIEWS 切换到本 tab 时不会重复调用 render——render 只在插件启用时执行一次，所以你需要自己负责后续刷新。把你的 HTML 写进 container.innerHTML，并在 container 上做事件委托来绑定点击。",
+"",
+"【五、宿主 API：render 的第二个参数、onLoad/onUnload 的第一个参数 api】",
+"· api.id          当前插件 id（字符串）。",
+"· api.version     插件系统版本（字符串，当前 '1.0'）。",
+"· api.storage     按插件 id 隔离的持久化存储，基于 localStorage，值会被 JSON 序列化：",
+"    api.storage.get(key, 默认值)   读取，不存在或解析失败返回默认值。",
+"    api.storage.set(key, 值)       写入，返回 true/false。",
+"    api.storage.remove(key)        删除一个键。",
+"    api.storage.keys()             返回本插件所有键的字符串数组。",
+"    api.storage.clear()            清空本插件所有数据。",
+"    注意：不同插件的 key 互不可见；卸载插件时宿主会自动清空它的命名空间。数据存在用户本机浏览器，不会上传。",
+"· api.snackbar(文本, 可选选项)   底部 MD3 通知。选项支持 { icon:'图标名', action:'撤销按钮文字', onAction:点击撤销的回调, duration:毫秒 }。相同文案的通知会自动聚合成 ×N 并重置计时，不会堆叠。用于操作反馈。",
+"· api.dialog(选项)               打开 MD3 对话框，用于编辑界面。选项字段：",
+"    icon、headline（标题）、sub（副标题）、body（HTML 字符串）、fullscreen（布尔）、sheet（布尔）、",
+"    actions（数组，每项 { label, type:'btn-filled'|'btn-tonal'|'btn-outlined'|'btn-text', close:false 可阻止自动关闭, onClick:(dlg)=>{} }），",
+"    onOpen(dlg)、onClose。",
+"    在 onClick 里用 api.$('#输入框id', dlg).value 取值；需要保持弹窗不关就设 close:false 并自行 api.closeDialog()；返回 false 也会阻止自动关闭。",
+"· api.closeDialog()              关闭当前对话框。",
+"· api.vibrate(毫秒)              轻微震动（受用户设置控制）。",
+"· api.icon(名称)                 生成经过白名单校验的 SVG 图标 HTML 字符串。",
+"· api.esc(文本)                  HTML 转义，任何拼接进 innerHTML 的用户输入都必须先 api.esc，防止 XSS 与页面破版。",
+"· api.pad(n)                     补零，如 pad(3) 得 '03'。",
+"· api.uid()                      生成唯一 id 字符串。",
+"· api.clamp(v, 最小, 最大)       数值夹取。",
+"· api.$(选择器, 根=document)      querySelector 封装。",
+"· api.$$(选择器, 根=document)     返回数组的 querySelectorAll 封装。",
+"· api.el(标签, className, html)  创建 DOM 元素。",
+"· api.on(事件名, 回调)            订阅宿主事件，返回无。回调收到事件数据。",
+"· api.off(事件名, 回调)           取消订阅（不传回调则清掉本插件在该事件上的全部订阅）。",
+"· api.emit(事件名, 数据)          发出自定义事件，供插件之间通信。",
+"    内置事件：'tick'（每秒一次，数据是时间戳，适合倒计时/刷新）、'viewchange'（切换标签页，数据是 tab id）、'theme'（主题或配色变化）。",
+"    高频刷新请用 'viewchange' 判断 id 后再刷，不要每秒重建大列表。",
+"· api.css(变量名)                读取当前生效的 CSS 变量值，如 api.css('--primary')。",
+"· api.views()                    返回当前所有标签页 [{id,label,title}]。",
+"· api.activeView()               当前标签页 id。",
+"· api.go(tabId)                  切换到某个标签页。",
+"· api.today()                    返回今天的 'YYYY-MM-DD' 字符串（本地时区）。",
+"· api.pluginList()               返回已安装插件列表 [{id,name,version,description,icon,builtin,enabled}]。",
+"",
+"【六、完整插件模板（可直接复制改名使用，演示新增标签页 + 增删改 + 编辑弹窗 + 存储 + 事件）】",
+"MD3Plugins.register({",
+"  id: 'com.example.todo',",
+"  name: '极简待办',",
+"  version: '1.0.0',",
+"  description: '一个自带标签页的待办清单，数据存本机',",
+"  icon: 'check',",
+"  tab: {",
+"    id: 'todo', label: '待办', title: '极简待办', icon: 'check',",
+"    render: function (container, api) {",
+"      var KEY = 'list';",
+"      function read() { var a = api.storage.get(KEY, []); return Array.isArray(a) ? a : []; }",
+"      function write(a) { api.storage.set(KEY, a); }",
+"      function paint() {",
+"        var a = read();",
+"        // 只刷新列表节点，不要用 container.innerHTML（会冲掉按钮和事件绑定）",
+"        list.innerHTML = a.length ? a.map(function (x) {",
+"          return '<div class=\\'anni-card\\' data-id=\\'' + api.esc(x.id) + '\\'>' +",
+"            '<div class=\\'anni-mid\\'><b>' + api.esc(x.text) + '</b>' +",
+"            '<small>' + api.esc(x.at) + '</small></div>' +",
+"            '<div class=\\'anni-acts\\'><button class=\\'icon-btn ripple\\' data-act=\\'del\\'>' + api.icon('delete') + '</button></div></div>';",
+"        }).join('') : '<div class=\\'plug-empty\\'>' + api.icon('check') + '<b>还没有待办</b><br>点上面按钮加一条</div>';",
+"      }",
+"      var bar = api.el('div');",
+"      bar.style.cssText = 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px';",
+"      bar.innerHTML = '<button class=\\'md-btn btn-filled ripple\\' id=\\'todo-add\\'>' + api.icon('add') + '添加待办</button>';",
+"      container.appendChild(bar);",
+"      var list = api.el('div');",
+"      container.appendChild(list);",
+"      paint();",
+"      bar.querySelector('#todo-add').addEventListener('click', function () {",
+"        api.dialog({",
+"          icon: 'edit', headline: '添加待办',",
+"          body: '<div class=\\'md-field\\'><input id=\\'todo-text\\' placeholder=\\' \\'><label class=\\'fl\\'>内容</label></div>',",
+"          actions: [",
+"            { label: '取消', type: 'btn-text' },",
+"            { label: '保存', type: 'btn-filled', close: false, onClick: function (dlg) {",
+"                var v = (api.$('#todo-text', dlg).value || '').trim();",
+"                if (!v) { api.snackbar('写点内容吧', { icon: 'info' }); return false; }",
+"                var a = read(); a.push({ id: api.uid(), text: v, at: api.today() }); write(a);",
+"                api.closeDialog(); paint(); api.snackbar('已添加', { icon: 'check' });",
+"                return false;",
+"              } }",
+"          ]",
+"        });",
+"      });",
+"      list.addEventListener('click', function (e) {",
+"        var b = e.target.closest('[data-act]'); if (!b) return;",
+"        var card = b.closest('[data-id]'); if (!card) return;",
+"        var id = card.dataset.id;",
+"        write(read().filter(function (x) { return x.id !== id; }));",
+"        paint(); api.snackbar('已删除', { icon: 'delete' });",
+"      });",
+"      api.on('viewchange', function (v) { if (v === 'todo') paint(); });",
+"    }",
+"  },",
+"  onLoad: function (api) { /* 可在这里准备默认数据 */ },",
+"  onUnload: function (api) { api.off('viewchange'); api.off('tick'); }",
+"});",
+"",
+"【七、约束与最佳实践（违反会导致插件被拒或页面异常）】",
+"1. 只输出一段 JS 代码。不要输出 Markdown 代码围栏（不要用三个反引号），不要输出任何解释、标题、前后缀文字，不要输出 HTML 或 JSON。最终答案的第一个字符就应该是 M（MD3Plugins）或注释符。",
+"2. 整段代码里唯一对宿主的顶层调用就是 MD3Plugins.register({...})。不要在顶层调用 api、不要直接在顶层操作 document.body、不要顶层 openDialog 或 snackbar。",
+"3. 幂等：代码会被重复执行（安装探测、每次页面加载、重新启用）。所有副作用放进 render / onLoad，清理放进 onUnload。",
+"4. 隔离：只操作 render 给你的 container 内部的 DOM。查询输入框时传 dlg 作为 api.$ 的第二个参数，避免撞上别的插件或宿主同 id 的元素。给自定义 id 加插件前缀（如 todo-xxx）。",
+"5. 安全：任何用户输入拼进 innerHTML 前必须 api.esc()。不要用 innerHTML 直接插入未转义内容，不要用 eval、不要动态创建 script 标签、不要发网络请求。",
+"6. 存储：只用 api.storage，不要直接读写 localStorage 全局键（会污染宿主或其它插件）。值必须能 JSON 序列化，不要存函数、DOM 节点、Blob。",
+"7. 样式：复用 MD3 CSS 变量和现成类，不要写死 #fff / #000 这类颜色，不要引入外部字体或样式表。需要自定义样式时用带插件前缀的 class，或用 el.style.cssText 写内联样式。",
+"8. 性能：不要用 setInterval 高频重建 DOM；需要定时刷新就订阅 api.on('tick') 并在回调里做轻量判断，且记得 api.off。",
+"9. 一个插件最多新增 1 个标签页；tab.id 全局唯一。若两个插件用了同一个 tab.id，后启用的那个不会创建标签页。",
+"10. 图标只能用白名单里的名字，优先 api.icon()。",
+"11. 兼容性：不要用可选链以外的实验特性，不要用 ES Module，不要依赖第三方库。",
+"12. 中文界面：文案用简体中文，简洁直白，与宿主一致。",
+"",
+"【八、插件怎么被安装】",
+"用户打开顶栏的插件按钮 → 半屏下拉的「插件市场」→ 把你的整段 JS 粘贴进「粘贴代码安装插件」编辑框 → 点「安装并启用」。宿主会校验代码里含 MD3Plugins.register(...)，执行它，登记清单，注入标签页，并把源码与启用状态存进 localStorage，之后每次打开页面自动恢复。用户也可以在市场里停用、重新启用或卸载（卸载会清掉该插件的数据）。",
+"市场最顶端那条长提示词就是本规范，双击可全屏阅读、再双击可整段复制，方便用户直接把规范交给 AI 生成插件。",
+"",
+"【九、再确认一次输出格式】",
+"你的最终输出必须是：一段完整、可直接粘贴运行、以 MD3Plugins.register({...}) 为核心、符合上述全部字段与约束的 JavaScript 代码，除此之外不要有任何其它内容。现在请根据用户的具体需求开始编写这个插件。"
+].join("\n");
+
+function pmOpen() {
+  const p = $("#pm-panel"), s = $("#pm-scrim");
+  p.classList.add("show"); s.classList.add("show");
+  pmRunLoad();
+}
+function pmClose() {
+  $("#pm-panel").classList.remove("show");
+  $("#pm-scrim").classList.remove("show");
+}
+
+/* ---------- 每次打开市场都走一遍的 MD3 加载流程 ---------- */
+function pmSetLoading(on, step, pct) {
+  const el = $("#pm-loading"); if (!el) return;
+  if (!on) { el.classList.add("hide"); return; }
+  el.classList.remove("hide");
+  if (step != null) { const s = $("#pm-load-step"); if (s) s.textContent = step; }
+  if (pct != null) { const b = $("#pm-load-bar"); if (b) b.style.width = pct + "%"; }
+}
+let pmLoadSeq = 0;
+async function pmRunLoad() {
+  const seq = ++pmLoadSeq;
+  const stages = [
+    { pct: 8,   text: "正在准备插件市场…" },
+    { pct: 34,  text: "正在读取本地插件…" },
+    { pct: 68,  text: "正在连接官方插件目录…" },
+    { pct: 100, text: "加载完成" }
+  ];
+  pmSetLoading(true, stages[0].text, stages[0].pct);
+  renderMarket();
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(190); if (seq !== pmLoadSeq) return;
+  pmSetLoading(true, stages[1].text, stages[1].pct);
+  await wait(230); if (seq !== pmLoadSeq) return;
+  pmSetLoading(true, stages[2].text, stages[2].pct);
+  await pmLoadOfficial();                       // 真正拉取官方目录（未配置则秒回待接入）
+  if (seq !== pmLoadSeq) return;
+  await wait(170); if (seq !== pmLoadSeq) return;
+  pmSetLoading(true, stages[3].text, stages[3].pct);
+  await wait(280); if (seq !== pmLoadSeq) return;
+  pmSetLoading(false);
+}
+function pmOfficialInfo(msg) {
+  return '<svg class="icon"><use href="#i-info"></use></svg><span>' + esc(msg) + '</span>';
+}
+function pmOfficialCard(x, base) {
+  let url = x.url || x.file || x.path || x.code || "";
+  // 只有 url / file / path 是地址才按索引位置补全；纯源码(code)不能当 URL 解析
+  if (url && base && (x.url || x.file || x.path)) { try { url = new URL(url, base).href; } catch (e) { } }
+  return '<div class="pm-card">'
+    + '<span class="pm-c-ic"><svg class="icon"><use href="#i-' + plugIcon(x.icon || "file") + '"></use></svg></span>'
+    + '<div class="pm-c-t"><b>' + esc(x.name || "") + '</b>'
+    + (x.description ? '<small>' + esc(x.description) + '</small>' : '')
+    + '<em>' + esc(x.version || "官方插件") + ' · 一键安装</em></div>'
+    + '<div class="pm-card-acts"><button class="md-btn btn-filled ripple" data-official="' + esc(url) + '">安装</button></div>'
+    + '</div>';
+}
+async function pmLoadOfficial() {
+  const wrap = $("#pm-official-wrap"), st = $("#pm-official-state"); if (!wrap) return;
+  const reset = msg => { wrap.innerHTML = '<div class="pm-official">' + pmOfficialInfo(msg) + '</div>'; };
+  const url = window.MD3_OFFICIAL_PLUGINS_URL || "";
+  if (!url) {
+    reset("官方插件目录待接入。提供地址后，这里会在每次打开时自动加载并列出可一键安装的官方插件。");
+    if (st) st.textContent = "（未配置地址）";
+    return;
+  }
+  reset("正在读取官方插件目录…");
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    let arr = Array.isArray(j) ? j : (j.plugins || []);
+    const isGithub = /api\.github\.com\/repos\//i.test(url);
+    if (isGithub) arr = arr.filter(x => x && x.type === "file" && /\.js$/i.test(x.name || ""));
+    arr = arr.map(x => {
+      if (typeof x === "string") {
+        return { name: x.split("/").pop().replace(/\.js$/i, ""), url: x, icon: "file" };
+      }
+      if (isGithub) {
+        return { name: String(x.name || "").replace(/\.js$/i, ""), description: "来自官方仓库 · " + (x.name || ""), icon: "file", url: x.download_url || "" };
+      }
+      return x;
+    }).filter(x => x && (x.url || x.file || x.path || x.code));
+    if (!arr.length) {
+      reset("官方插件目录暂时是空的。");
+      if (st) st.textContent = "（0 个）";
+      return;
+    }
+    wrap.innerHTML = arr.map(x => pmOfficialCard(x, url)).join("");
+    if (st) st.textContent = "（" + arr.length + " 个）";
+  } catch (e) {
+    reset("官方插件目录读取失败（" + (e.message || e) + "）。稍后再试，或直接用下面的编辑框 / 导入 JS 安装。");
+    if (st) st.textContent = "（读取失败）";
+  }
+}
+function renderMarket() {
+  const list = MD3Plugins.list(), box = $("#pm-list");
+  if (!box) return;
+  const cnt = $("#pm-count");
+  if (cnt) cnt.textContent = "（" + list.length + "）";
+  if (!list.length) {
+    box.innerHTML = `<div class="pm-empty">${'<svg class="icon"><use href="#i-plugin"></use></svg>'}<b>还没有安装插件</b><br>把插件代码粘贴到上面的编辑框，或启用内置的「纪念日」。</div>`;
+    return;
+  }
+  box.innerHTML = list.map(x => `<div class="pm-card">
+    <span class="pm-c-ic"><svg class="icon"><use href="#i-${plugIcon(x.icon)}"></use></svg></span>
+    <div class="pm-c-t"><b>${esc(x.name)}${x.builtin ? ' <span style="font-size:10px;font-weight:600;color:var(--primary)">内置</span>' : ""}</b>
+      <small>${esc(x.description || "未提供说明")}</small>
+      <em>${esc(x.id)} · v${esc(x.version)} · ${x.enabled ? "已启用" : "已停用"}</em></div>
+    <div class="pm-card-acts">
+      <button class="md-btn ${x.enabled ? "btn-outlined" : "btn-filled"} ripple" data-pm="${esc(x.id)}" data-act="toggle">${x.enabled ? "停用" : "启用"}</button>
+      ${x.builtin ? "" : `<button class="icon-btn ripple" data-pm="${esc(x.id)}" data-act="del" aria-label="卸载"><svg class="icon"><use href="#i-delete"></use></svg></button>`}
+    </div>
+  </div>`).join("");
+}
+function bindMarket() {
+  if (bindMarket._bound) return;
+  bindMarket._bound = true;
+  $("#btn-plugins").addEventListener("click", pmOpen);
+  $("#pm-close").addEventListener("click", pmClose);
+  $("#pm-scrim").addEventListener("click", pmClose);
+  // 官方目录「安装」按钮：地址指向 .js 文件则先取回代码，否则按源码文本安装
+  $("#pm-body").addEventListener("click", e => {
+    const b = e.target.closest("[data-official]"); if (!b) return;
+    const v = b.dataset.official || "";
+    if (!v) return;
+    const done = r => {
+      if (r.ok) { snackbar("已安装并启用「" + r.name + "」", { icon: "check" }); vibrate(12); }
+      else snackbar(r.error || "安装失败", { icon: "info" });
+    };
+    if (/^(https?:|data:|\.\/|\/)/i.test(v)) {
+      fetch(v, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("http " + r.status); return r.text(); })
+        .then(code => done(MD3Plugins.install(code)))
+        .catch(err => snackbar("读取插件失败：" + (err.message || err), { icon: "info" }));
+    } else done(MD3Plugins.install(v));
+  });
+  $("#pm-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-pm]"); if (!b) return;
+    const id = b.dataset.pm, act = b.dataset.act;
+    if (act === "toggle") {
+      const it = MD3Plugins.list().find(x => x.id === id);
+      if (it && it.enabled) { MD3Plugins.disable(id); snackbar("已停用「" + it.name + "」", { icon: "info" }); }
+      else { MD3Plugins.enable(id); snackbar("已启用「" + (it ? it.name : id) + "」", { icon: "check" }); }
+      renderMarket();
+    } else if (act === "del") {
+      const it = MD3Plugins.list().find(x => x.id === id);
+      openDialog({ icon: "delete", headline: "卸载插件？",
+        body: '<p class="field-help">插件代码和它保存的数据都会从本机删除。</p>',
+        actions: [ { label: "取消", type: "btn-text" },
+          { label: "卸载", type: "btn-filled", onClick: () => { MD3Plugins.uninstall(id); snackbar("已卸载", { icon: "delete" }); } } ] });
+    }
+  });
+  $("#pm-install").addEventListener("click", () => {
+    const code = $("#pm-code").value;
+    const r = MD3Plugins.install(code);
+    if (r.ok) { $("#pm-code").value = ""; snackbar("已安装并启用「" + r.name + "」", { icon: "check" }); vibrate(12); }
+    else snackbar(r.error || "安装失败", { icon: "info" });
+  });
+  // 导入 JS 文件安装插件：选本地 .js → 读源码 → 安装并启用（兼容安卓 WebView 的 file input）
+  $("#pm-import").addEventListener("click", () => $("#pm-file").click());
+  $("#pm-file").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";                       // 允许重复选同一文件
+    if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { snackbar("插件文件太大（上限 2MB）", { icon: "info" }); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const r = MD3Plugins.install(String(reader.result || ""));
+      if (r.ok) { snackbar("已导入并启用「" + r.name + "」", { icon: "check" }); vibrate(12); renderMarket(); }
+      else snackbar("导入失败：" + (r.error || "无法解析"), { icon: "info" });
+    };
+    reader.onerror = () => snackbar("读取文件失败", { icon: "info" });
+    reader.readAsText(f, "utf-8");
+  });
+  bindPrompt();
+}
+
+/* ---------- 顶端提示词长条：截断 → 展开 → 双击全屏 → 再双击复制 ---------- */
+function bindPrompt() {
+  const card = $("#pm-prompt"), txt = $("#pm-prompt-text"), more = $("#pm-prompt-more");
+  const full = $("#pm-full"), pre = $("#pm-full-pre");
+  const lenEl = $("#pm-prompt-len"), fullLen = $("#pm-full-len");
+  const head = PLUGIN_PROMPT.split("\n").slice(0, 8).join("\n");
+  txt.textContent = head;
+  const lenTxt = PLUGIN_PROMPT.length + " 字";
+  if (lenEl) lenEl.textContent = lenTxt;
+  if (fullLen) fullLen.textContent = lenTxt + " · 双击复制";
+  pre.textContent = PLUGIN_PROMPT;
+  card.addEventListener("click", () => {
+    const open = card.classList.toggle("open");
+    txt.textContent = open ? PLUGIN_PROMPT : head;
+    more.querySelector("span").textContent = open ? "收起" : "•••";
+  });
+  // 双击提示词长条 → 全屏阅读
+  card.addEventListener("dblclick", e => { e.preventDefault(); pmFullOpen(); });
+  $("#pm-full-close").addEventListener("click", pmFullClose);
+  // 全屏状态下再双击 → 复制全部提示词
+  const doCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(PLUGIN_PROMPT);
+      snackbar("提示词已复制，直接粘贴给 AI 即可", { icon: "copy" });
+      vibrate(10);
+    } catch (err) {
+      // 剪贴板不可用时用临时 textarea 选中兜底
+      try {
+        const t = document.createElement("textarea");
+        t.value = PLUGIN_PROMPT; t.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+        document.body.appendChild(t); t.select();
+        const ok = document.execCommand("copy"); t.remove();
+        snackbar(ok ? "提示词已复制" : "复制失败，请长按手动选择", { icon: ok ? "copy" : "info" });
+      } catch (e2) { snackbar("复制失败，请长按手动选择", { icon: "info" }); }
+    }
+    pmFullClose();
+  };
+  $("#pm-full-body").addEventListener("dblclick", doCopy);
+  pre.addEventListener("dblclick", doCopy);
+  full.addEventListener("keydown", e => { if (e.key === "Escape") pmFullClose(); });
+}
+function pmFullOpen() {
+  const f = $("#pm-full");
+  f.classList.add("show");
+  requestAnimationFrame(() => f.classList.add("vis"));
+}
+function pmFullClose() {
+  const f = $("#pm-full");
+  f.classList.remove("vis");
+  setTimeout(() => f.classList.remove("show"), 300);
+}
+
 function init() {
   buildNav(); buildTicks();
   document.body.classList.toggle("cloud-host", IS_CLOUD);
@@ -4406,6 +5365,7 @@ function init() {
   if ("speechSynthesis" in window) speechSynthesis.getVoices();
   loop();
   md3FlushShared();   // 兜底：APP 在系统分享时可能早于本页就绪就注入了文件
+  MD3Plugins.boot();  // 恢复已启用插件、注入标签页、绑定插件市场
 }
 init();
 /* 只在正式部署域名注册 SW；局域网接收服务本来就同源离线可用，不需要缓存层 */
